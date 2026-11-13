@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
@@ -19,7 +20,26 @@ class _SplashViewState extends State<SplashView> {
   void initState() {
     super.initState();
 
-    //_transitionRoute();
+    // Splash açıkken üst (status bar) ve alt (navigation bar) çubuklarını gizle.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
+    _transitionRoute();
+  }
+
+  @override
+  void dispose() {
+    // Splash'ten çıkınca sistem çubuklarını geri getir.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+    );
+    super.dispose();
   }
 
   void _transitionRoute() async {
@@ -30,9 +50,23 @@ class _SplashViewState extends State<SplashView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(top: true, bottom: true, child: _buildBody()),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: AppColors.secondaryColor,
+        // üst çubuk arka planı
+        statusBarIconBrightness: Brightness.light,
+        // saat, pil ikonları (Android)
+        statusBarBrightness: Brightness.light,
+        // iOS karşılığı
+        systemNavigationBarColor: AppColors.secondaryColor,
+        // alt çubuk arka planı
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        // SafeArea kaldırıldı: gradient tüm ekranı kaplasın.
+        body: _buildBody(),
+      ),
     );
   }
 
@@ -41,11 +75,7 @@ class _SplashViewState extends State<SplashView> {
       width: double.infinity,
       height: double.infinity,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          end: Alignment.bottomCenter,
-          begin: Alignment.topCenter,
-          colors: [AppColors.primaryColor, AppColors.secondaryColor],
-        ),
+        color: AppColors.secondaryColor,
       ),
       child: Center(
         child: SizedBox(
