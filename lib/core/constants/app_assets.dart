@@ -1,8 +1,12 @@
 class AppAssets {
   AppAssets._();
 
+  ///İmage
   static const String appLogo = "assets/images/app_logo.png";
-  static const String lalaText = "assets/icons/lala.svg";
   static const String appSplashLogo = "assets/images/app_splash_logo.png";
+  static const String mostUsedApplicationDialogImage = "assets/images/most_used_application_dialog_image.png";
 
+  /// iconlar
+  static const String lalaText = "assets/icons/lala.svg";
+  static const String cancelIcon = "assets/icons/cancel_icon.svg";
 }

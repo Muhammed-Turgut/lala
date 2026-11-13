@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/presentation/widgets/splash/usage_access_dialog.dart';
 
 class SplashView extends StatefulWidget {
   const SplashView({super.key});
@@ -15,19 +15,31 @@ class SplashView extends StatefulWidget {
   State<SplashView> createState() => _SplashViewState();
 }
 
-class _SplashViewState extends State<SplashView> {
+class _SplashViewState extends State<SplashView> with WidgetsBindingObserver {
+  static const _usageAccessChannel = MethodChannel('usage_access');
+
+  Timer? _transitionTimer;
+  bool _isCheckingPermission = false;
+  bool _isPermissionPromptVisible = false;
+  bool _waitingForSettings = false;
+  bool _hasNavigated = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     // Splash açıkken üst (status bar) ve alt (navigation bar) çubuklarını gizle.
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-
-    _transitionRoute();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkUsageAccess(showSplashDelay: true, showPromptIfDenied: true);
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _transitionTimer?.cancel();
     // Splash'ten çıkınca sistem çubuklarını geri getir.
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(
@@ -42,9 +54,83 @@ class _SplashViewState extends State<SplashView> {
     super.dispose();
   }
 
-  void _transitionRoute() async {
-    Timer(const Duration(seconds: 3), () {
-      if (mounted) context.go("/home_view");
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _waitingForSettings) {
+      _waitingForSettings = false;
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      unawaited(_checkUsageAccess());
+    }
+  }
+
+  Future<void> _checkUsageAccess({
+    bool showSplashDelay = false,
+    bool showPromptIfDenied = false,
+  }) async {
+    if (_isCheckingPermission || _hasNavigated) return;
+    _isCheckingPermission = true;
+
+    try {
+      final hasUsageAccess =
+          await _usageAccessChannel.invokeMethod<bool>('hasUsageAccess') ??
+          false;
+
+      if (!mounted || _hasNavigated) return;
+      if (hasUsageAccess) {
+        _navigateHome(
+          delay: showSplashDelay ? const Duration(seconds: 3) : Duration.zero,
+        );
+      } else if (showPromptIfDenied) {
+        await _showUsageAccessPrompt();
+      } else {
+        _handlePermissionDenied();
+      }
+    } finally {
+      _isCheckingPermission = false;
+    }
+  }
+
+  Future<void> _showUsageAccessPrompt() async {
+    if (!mounted || _isPermissionPromptVisible) return;
+    _isPermissionPromptVisible = true;
+
+    final openSettings = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => UsageAccessDialog(
+        onLater: () => Navigator.of(dialogContext).pop(false),
+        onOpenSettings: () => Navigator.of(dialogContext).pop(true),
+      ),
+    );
+
+    _isPermissionPromptVisible = false;
+    if (!mounted || openSettings != true) {
+      _handlePermissionDenied();
+      return;
+    }
+
+    _waitingForSettings = true;
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await _usageAccessChannel.invokeMethod<void>('openUsageAccessSettings');
+  }
+
+  void _handlePermissionDenied() {
+    // Keep the splash visible until the app's denial behavior is decided.
+    _waitingForSettings = false;
+    _transitionTimer?.cancel();
+  }
+
+  void _navigateHome({required Duration delay}) {
+    if (_hasNavigated) return;
+    _hasNavigated = true;
+
+    if (delay == Duration.zero) {
+      context.go('/home_view');
+      return;
+    }
+
+    _transitionTimer = Timer(delay, () {
+      if (mounted) context.go('/home_view');
     });
   }
 
@@ -74,17 +160,14 @@ class _SplashViewState extends State<SplashView> {
     return Container(
       width: double.infinity,
       height: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.secondaryColor,
-      ),
+      decoration: BoxDecoration(color: AppColors.secondaryColor),
       child: Center(
         child: SizedBox(
           height: 600,
           width: double.infinity,
           child: Stack(
             children: [
-
-              Positioned(top:64 ,child: SvgPicture.asset(AppAssets.lalaText)),
+              Positioned(top: 64, child: SvgPicture.asset(AppAssets.lalaText)),
 
               Positioned(
                 top: 0,
@@ -95,25 +178,29 @@ class _SplashViewState extends State<SplashView> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-
-                    Image.asset(AppAssets.appSplashLogo, width: 180, height: 160,),
+                    Image.asset(
+                      AppAssets.appSplashLogo,
+                      width: 180,
+                      height: 160,
+                    ),
 
                     SizedBox(height: 4),
 
-                    Text("Lala",
+                    Text(
+                      "Lala",
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                      fontWeight: FontWeight.w400,
-                      fontSize: 64,
-                      color: Colors.white,
-                      fontFamily: 'matemasie',
-                        height: 0.5
-                     ),
-                    )
+                        fontWeight: FontWeight.w400,
+                        fontSize: 64,
+                        color: Colors.white,
+                        fontFamily: 'matemasie',
+                        height: 0.5,
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ]
+            ],
           ),
         ),
       ),

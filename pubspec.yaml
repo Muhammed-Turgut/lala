@@ -39,6 +39,24 @@ flutter:
     - assets/sounds/
 
   fonts:
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/sora_thin.ttf
+          weight: 100
+        - asset: assets/fonts/sora_extra_light.ttf
+          weight: 200
+        - asset: assets/fonts/sora_light.ttf
+          weight: 300
+        - asset: assets/fonts/sora_regular.ttf
+          weight: 400
+        - asset: assets/fonts/sora_medium.ttf
+          weight: 500
+        - asset: assets/fonts/sora_semi_bold.ttf
+          weight: 600
+        - asset: assets/fonts/sora_bold.ttf
+          weight: 700
+        - asset: assets/fonts/sora_extra_bold.ttf
+          weight: 800
     - family: matemasie
       fonts:
         - asset: assets/fonts/matemasie_regular.ttf
