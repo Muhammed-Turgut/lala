@@ -9,4 +9,5 @@ class AppAssets {
   /// iconlar
   static const String lalaText = "assets/icons/lala.svg";
   static const String cancelIcon = "assets/icons/cancel_icon.svg";
+  static const String okIcon = "assets/icons/ok_icon.svg";
 }
