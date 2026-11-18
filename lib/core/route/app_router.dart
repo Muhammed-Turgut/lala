@@ -37,8 +37,8 @@ class AppRouter {
         ),
 
         GoRoute(
-          path: '/teacher_login_view.dart',
-          name: 'teacher_login_view.dart',
+          path: '/teacher_login_view',
+          name: 'teacher_login_view',
           builder: (context, state) => const TeacherLoginView(),
         ),
 
