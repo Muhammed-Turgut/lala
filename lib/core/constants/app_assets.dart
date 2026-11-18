@@ -10,4 +10,7 @@ class AppAssets {
   static const String lalaText = "assets/icons/lala.svg";
   static const String cancelIcon = "assets/icons/cancel_icon.svg";
   static const String okIcon = "assets/icons/ok_icon.svg";
+  static const String lockIcon = "assets/icons/lock_icon.svg";
+  static const String mailIcon = "assets/icons/mail_icon.svg";
+  static const String arrowBackIcon = "assets/icons/arrow_back_icon.svg";
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lala/presentation/views/chose_account_type_view.dart';
 import 'package:lala/presentation/views/home/home_view.dart';
+import 'package:lala/presentation/views/login/parent_login_view.dart';
+import 'package:lala/presentation/views/login/teacher_login_view.dart';
 import 'package:lala/presentation/views/splash_view.dart';
 
 class AppRouter {
@@ -22,10 +25,26 @@ class AppRouter {
         ),
 
         GoRoute(
-          path: '/home_view',
-          name: 'home_view',
-          builder: (context, state) => const HomeView(),
-        )
+          path: '/chose_account_type_view',
+          name: 'chose_account_type_view',
+          builder: (context, state) => const ChoseAccountTypeView(),
+        ),
+
+        GoRoute(
+          path: '/parent_login_view',
+          name: 'parent_login_view',
+          builder: (context, state) => const ParentLoginView(),
+        ),
+
+        GoRoute(
+          path: '/teacher_login_view.dart',
+          name: 'teacher_login_view.dart',
+          builder: (context, state) => const TeacherLoginView(),
+        ),
+
+
+
+
 
 
       ]);
