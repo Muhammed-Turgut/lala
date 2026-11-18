@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
@@ -68,7 +69,12 @@ class _ChoseAccountTypeViewState extends State<ChoseAccountTypeView> {
                   ),
                 ),
                 onPressButton: () {
-
+                    if(_acceptedParent){
+                      context.push("/chose_account_type_view/parent_login_view");
+                    }
+                    else if(_acceptedTheacher){
+                      context.push("/chose_account_type_view/teacher_login_view");
+                    }
                 },
               ),
             ),

@@ -31,13 +31,13 @@ class AppRouter {
         ),
 
         GoRoute(
-          path: '/parent_login_view',
+          path: '/chose_account_type_view/parent_login_view',
           name: 'parent_login_view',
           builder: (context, state) => const ParentLoginView(),
         ),
 
         GoRoute(
-          path: '/teacher_login_view',
+          path: '/chose_account_type_view/teacher_login_view',
           name: 'teacher_login_view',
           builder: (context, state) => const TeacherLoginView(),
         ),

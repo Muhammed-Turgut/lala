@@ -125,12 +125,12 @@ class _SplashViewState extends State<SplashView> with WidgetsBindingObserver {
     _hasNavigated = true;
 
     if (delay == Duration.zero) {
-      context.go('/teacher_login_view');
+      context.go('/chose_account_type_view');
       return;
     }
 
     _transitionTimer = Timer(delay, () {
-      if (mounted) context.go('/teacher_login_view');
+      if (mounted) context.go('/chose_account_type_view');
     });
   }
 

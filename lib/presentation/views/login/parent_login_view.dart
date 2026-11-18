@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
@@ -17,7 +18,7 @@ class ParentLoginView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
       body: SafeArea(
-        child: Padding(padding: const EdgeInsets.all(16), child: _buildBody()),
+        child: Padding(padding: const EdgeInsets.all(16), child: _buildBody(context)),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -51,7 +52,7 @@ class ParentLoginView extends StatelessWidget {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
     final _controller = TextEditingController();
     final _passwordController = TextEditingController();
 
@@ -69,7 +70,7 @@ class ParentLoginView extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                   CustomBackButton(onTap: (){
-
+                     context.pop();
                   },)
                 ],),
                 Image.asset(AppAssets.appSplashLogo),
@@ -178,7 +179,7 @@ class ParentLoginView extends StatelessWidget {
                   backgroundColor: AppColors.secondaryColor ,
                   vertical: 12,
                   child: Text(
-                    "devam Et",
+                    "Giriş Yap",
                     style: TextStyle(
                       fontSize: 20,
                       color:  Colors.white,
