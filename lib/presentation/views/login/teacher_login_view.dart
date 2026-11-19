@@ -27,7 +27,11 @@ class TeacherLoginView extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Row(
+          child: GestureDetector(
+            onTap: (){
+              context.push('/chose_account_type_view/parent_login_view/teacher_register_view');
+            },
+            child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
@@ -49,7 +53,8 @@ class TeacherLoginView extends StatelessWidget {
                 ),
               ),
             ],
-          ),
+           ),
+          )
         ),
       ),
     );
@@ -85,7 +90,7 @@ class TeacherLoginView extends StatelessWidget {
                     Text(
                       "Öğretmenler İçin",
                       style: TextStyle(
-                        fontSize: 32,
+                        fontSize: 28,
                         color: Colors.black,
                         fontFamily: 'Sora',
                         fontWeight: FontWeight.w800,
@@ -98,7 +103,7 @@ class TeacherLoginView extends StatelessWidget {
                       "Lütfen Hesbınıza\nGiriş Yapın",
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 28,
+                        fontSize: 24,
                         color: AppColors.secondaryColor,
                         fontFamily: 'Sora',
                         fontWeight: FontWeight.w800,
