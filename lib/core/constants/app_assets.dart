@@ -13,4 +13,8 @@ class AppAssets {
   static const String lockIcon = "assets/icons/lock_icon.svg";
   static const String mailIcon = "assets/icons/mail_icon.svg";
   static const String arrowBackIcon = "assets/icons/arrow_back_icon.svg";
+  static const String appleIcon = "assets/icons/apple_icon.svg";
+  static const String googleIcon = "assets/icons/google_icon.svg";
+  static const String userIcon = "assets/icons/user_icon.svg";
 }
+

@@ -26,6 +26,7 @@ class AppRouter {
           builder: (context, state) => const SplashView(),
         ),
 
+
         GoRoute(
           path: '/chose_account_type_view',
           name: 'chose_account_type_view',

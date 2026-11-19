@@ -7,6 +7,7 @@ import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_password_field.dart';
+import 'package:lala/presentation/widgets/common/custom_social_media_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
 
 class TeacherLoginView extends StatelessWidget {
@@ -198,10 +199,48 @@ class TeacherLoginView extends StatelessWidget {
                   ),
                   onPressButton: () {},
                 ),
+                SizedBox(height: 16),
+                _buildOtherLoginMethod()
               ],
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildOtherLoginMethod() {
+    return Container(
+      width: double.infinity,
+      child: Column(
+        children: [
+          Text(
+            "Farklı bir yöntem ile devam et",
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.black,
+              fontFamily: 'Sora',
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+
+          SizedBox(height: 16),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              CustomSocialMediaButton(icon: AppAssets.googleIcon,onTap:(){
+
+              }),
+              SizedBox(width: 12),
+              CustomSocialMediaButton(icon: AppAssets.appleIcon,onTap:(){
+
+              })
+
+            ],
+          ),
+        ],
       ),
     );
   }
