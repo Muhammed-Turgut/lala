@@ -43,7 +43,7 @@ class AppRouter {
         GoRoute(
           path: '/chose_account_type_view/parent_login_view/parent_register_view',
           name: 'parent_register_view',
-          builder: (context, state) => const ParentRegisterView(),
+          builder: (context, state) =>  ParentRegisterView(),
         ),
 
         //Öğretmen akışının olduğu yol.
@@ -59,7 +59,11 @@ class AppRouter {
           builder: (context, state) =>  TeacherRegisterView(),
         ),
 
-
+        GoRoute(
+          path: '/home',
+          name: 'home',
+          builder: (context, state) =>  HomeView(),
+        ),
 
 
 

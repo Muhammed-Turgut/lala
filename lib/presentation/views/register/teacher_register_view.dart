@@ -176,28 +176,6 @@ class TeacherRegisterView extends StatelessWidget {
                     return null;
                   },
                 ),
-                SizedBox(height: 8),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        //Burası Veliler için olan kayıt olma alanı.
-                      },
-                      child: Text(
-                        "Şifrenizimi unuttunuz?",
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.black,
-                          fontFamily: 'Sora',
-                          fontWeight: FontWeight.w500,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
 
                 SizedBox(height: 16),
 

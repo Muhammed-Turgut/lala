@@ -82,7 +82,7 @@ class TeacherLoginView extends StatelessWidget {
                     ),
                   ],
                 ),
-                Image.asset(AppAssets.appSplashLogo),
+                Image.asset(AppAssets.appSplashLogo,width: 140),
 
                 SizedBox(height: 24),
                 Column(

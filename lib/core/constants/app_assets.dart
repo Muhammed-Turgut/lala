@@ -16,5 +16,10 @@ class AppAssets {
   static const String appleIcon = "assets/icons/apple_icon.svg";
   static const String googleIcon = "assets/icons/google_icon.svg";
   static const String userIcon = "assets/icons/user_icon.svg";
+  static const String classIcon = "assets/icons/class_icon.svg";
+  static const String homeIcon = "assets/icons/home_icon.svg";
+  static const String learnIcon = "assets/icons/learn_icon.svg";
+  static const String messageIcon = "assets/icons/message_icon.svg";
+  static const String profileIcon = "assets/icons/profile_icon.svg";
 }
 

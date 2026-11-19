@@ -89,7 +89,7 @@ class _ChoseAccountTypeViewState extends State<ChoseAccountTypeView> {
       children: [
         SizedBox(height: 16),
 
-        Image.asset(AppAssets.appSplashLogo, width: 150, height: 130),
+        Image.asset(AppAssets.appSplashLogo, width: 140, height: 130),
 
         SizedBox(height: 24),
 

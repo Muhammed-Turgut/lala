@@ -84,7 +84,7 @@ class ParentLoginView extends StatelessWidget {
                     ),
                   ],
                 ),
-                Image.asset(AppAssets.appSplashLogo),
+                Image.asset(AppAssets.appSplashLogo, width: 140,),
 
                 SizedBox(height: 24),
                 Column(
@@ -202,7 +202,9 @@ class ParentLoginView extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  onPressButton: () {},
+                  onPressButton: () {
+                    context.go("/home");
+                  },
                 ),
 
                 SizedBox(height: 16),
