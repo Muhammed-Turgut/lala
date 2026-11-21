@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 class CustomButton extends StatelessWidget {
-  final Widget child; // customText yerine daha genel isim (herhangi bir widget olabilir)
+  final Widget
+  child; // customText yerine daha genel isim (herhangi bir widget olabilir)
   final Color? backgroundColor;
   final Color? foregroundColor;
   final Color? disabledBackgroundColor;
@@ -10,6 +11,8 @@ class CustomButton extends StatelessWidget {
 
   final double? width;
   final double? height;
+  final Size? minimumSize;
+  final MaterialTapTargetSize? tapTargetSize;
   final EdgeInsetsGeometry? padding;
   final double borderRadius;
   final double elevation;
@@ -36,9 +39,11 @@ class CustomButton extends StatelessWidget {
     required this.onPressButton,
     this.width,
     this.height,
+    this.minimumSize,
+    this.tapTargetSize,
     this.padding,
     this.borderRadius = 8,
-    this.horizontal =16,
+    this.horizontal = 16,
     this.vertical = 12,
     this.elevation = 0,
     this.boxShadow,
@@ -57,35 +62,35 @@ class CustomButton extends StatelessWidget {
 
     final buttonChild = isLoading
         ? SizedBox(
-      width: loadingSize,
-      height: loadingSize,
-      child: CircularProgressIndicator(
-        strokeWidth: 2,
-        color: loadingColor ?? foregroundColor ?? Colors.white,
-      ),
-    )
+            width: loadingSize,
+            height: loadingSize,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: loadingColor ?? foregroundColor ?? Colors.white,
+            ),
+          )
         : Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: contentAlignment,
-      children: [
-        if (icon != null) ...[
-          icon!,
-          const SizedBox(width: 8),
-        ],
-        Flexible(child: child),
-      ],
-    );
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: contentAlignment,
+            children: [
+              if (icon != null) ...[icon!, const SizedBox(width: 8)],
+              Flexible(child: child),
+            ],
+          );
 
     final button = ElevatedButton(
       style: ElevatedButton.styleFrom(
         backgroundColor: backgroundColor,
         foregroundColor: foregroundColor,
-        disabledBackgroundColor: disabledBackgroundColor ??
-            backgroundColor?.withOpacity(0.5),
-        disabledForegroundColor: disabledForegroundColor ??
-            foregroundColor?.withOpacity(0.5),
+        minimumSize: minimumSize,
+        tapTargetSize: tapTargetSize,
+        disabledBackgroundColor:
+            disabledBackgroundColor ?? backgroundColor?.withOpacity(0.5),
+        disabledForegroundColor:
+            disabledForegroundColor ?? foregroundColor?.withOpacity(0.5),
         elevation: elevation,
-        padding: padding ??
+        padding:
+            padding ??
             EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadius),
@@ -107,11 +112,7 @@ class CustomButton extends StatelessWidget {
 
     // width ve/veya height verilmişse SizedBox ile sarmala
     if (width != null || height != null) {
-      return SizedBox(
-        width: width,
-        height: height,
-        child: buttonWithShadow,
-      );
+      return SizedBox(width: width, height: height, child: buttonWithShadow);
     }
 
     return buttonWithShadow;

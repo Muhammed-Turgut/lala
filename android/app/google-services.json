@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "802603234530",
+    "project_id": "lala-mt-2026-11-21",
+    "storage_bucket": "lala-mt-2026-11-21.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:802603234530:android:ce874b604208afe9621abb",
+        "android_client_info": {
+          "package_name": "com.muhammedturgut.lala"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6HVdCj5-mTknxsEchaQdKcRCAvlTzDPg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -33,7 +33,7 @@ class CustomBottomNavBar extends StatelessWidget {
       child: DecoratedBox(
         decoration: const BoxDecoration(
             color: Colors.white,
-          borderRadius: BorderRadius.only(topRight: Radius.circular(32), topLeft: Radius.circular(32))
+            borderRadius: BorderRadius.only(topRight: Radius.circular(32), topLeft: Radius.circular(32)),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -63,7 +63,7 @@ class CustomBottomNavBar extends StatelessWidget {
                         ? [
                             const BoxShadow(
                               color: AppColors.activeBorderColor,
-                              offset: Offset(2, 2),
+                              offset: Offset(3,2),
                               blurRadius: 0,
                             ),
                           ]
