@@ -22,7 +22,7 @@ class ParentAuthService {
     return _repository.register(
       firstName: firstName.trim(),
       lastName: lastName.trim(),
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
       password: password,
     );
   }

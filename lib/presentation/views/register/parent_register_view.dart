@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/core/validators/auth_input_validators.dart';
 import 'package:lala/presentation/widgets/common/common_loading_overlay.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
@@ -25,12 +27,18 @@ class _ParentRegisterViewState extends State<ParentRegisterView> {
   final _mailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _nameSurnameController = TextEditingController();
+  final _nameFocusNode = FocusNode();
+  final _emailFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
 
   @override
   void dispose() {
     _mailController.dispose();
     _passwordController.dispose();
     _nameSurnameController.dispose();
+    _nameFocusNode.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
   }
 
@@ -92,175 +100,219 @@ class _ParentRegisterViewState extends State<ParentRegisterView> {
     final isLoading = context.watch<ParentAuthViewModel>().state.isLoading;
 
     return SingleChildScrollView(
-      child: Form(
-        key: _formKey,
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      CustomBackButton(
-                        onTap: () {
-                          context.pop();
-                        },
-                      ),
-                    ],
-                  ),
-                  Image.asset(AppAssets.appSplashLogo, width: 140),
+      child: AutofillGroup(
+        child: Form(
+          key: _formKey,
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        CustomBackButton(
+                          onTap: () {
+                            context.pop();
+                          },
+                        ),
+                      ],
+                    ),
+                    Image.asset(AppAssets.appSplashLogo, width: 140),
 
-                  SizedBox(height: 24),
-                  Column(
-                    children: [
-                      Text(
-                        "Veliler İçin",
-                        style: TextStyle(
-                          fontSize: 28,
-                          color: Colors.black,
-                          fontFamily: 'Sora',
-                          fontWeight: FontWeight.w800,
+                    SizedBox(height: 24),
+                    Column(
+                      children: [
+                        Text(
+                          "Veliler İçin",
+                          style: TextStyle(
+                            fontSize: 28,
+                            color: Colors.black,
+                            fontFamily: 'Sora',
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+
+                        SizedBox(height: 8),
+
+                        Text(
+                          "Lütfen Hesap Oluşturun",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 24,
+                            color: AppColors.secondaryColor,
+                            fontFamily: 'Sora',
+                            fontWeight: FontWeight.w800,
+                            height: 1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+
+                SizedBox(height: 32),
+
+                Column(
+                  children: [
+                    CustomTextField(
+                      controller: _nameSurnameController,
+                      focusNode: _nameFocusNode,
+                      hintText: 'Muhammed Turgut',
+                      keyboardType: TextInputType.text,
+                      textInputAction: TextInputAction.next,
+                      textCapitalization: TextCapitalization.words,
+                      onSubmitted: (_) => _emailFocusNode.requestFocus(),
+                      enabled: !isLoading,
+                      validator: (value) {
+                        final parts = (value ?? '').trim().split(
+                          RegExp(r'\s+'),
+                        );
+                        if (parts.length < 2) {
+                          return 'Adınızı ve soyadınızı girin';
+                        }
+                        return null;
+                      },
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: SvgPicture.asset(
+                          AppAssets.userIcon,
+                          colorFilter: ColorFilter.mode(
+                            AppColors.secondaryColor,
+                            BlendMode.srcIn,
+                          ),
                         ),
                       ),
+                    ),
 
-                      SizedBox(height: 8),
+                    SizedBox(height: 12),
 
-                      Text(
-                        "Lütfen Hesap Oluşturun",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 24,
-                          color: AppColors.secondaryColor,
-                          fontFamily: 'Sora',
-                          fontWeight: FontWeight.w800,
-                          height: 1,
+                    CustomTextField(
+                      controller: _mailController,
+                      focusNode: _emailFocusNode,
+                      hintText: 'E-posta',
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                        LengthLimitingTextInputFormatter(
+                          AuthInputValidators.maxEmailLength,
+                        ),
+                      ],
+                      autofillHints: const [AutofillHints.email],
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textCapitalization: TextCapitalization.none,
+                      onSubmitted: (_) => _onEmailSubmitted(),
+                      enabled: !isLoading,
+                      validator: AuthInputValidators.email,
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: SvgPicture.asset(
+                          AppAssets.mailIcon,
+                          colorFilter: ColorFilter.mode(
+                            AppColors.secondaryColor,
+                            BlendMode.srcIn,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
 
-              SizedBox(height: 32),
+                    SizedBox(height: 12),
 
-              Column(
-                children: [
-                  CustomTextField(
-                    controller: _nameSurnameController,
-                    hintText: 'Muhammed Turgut',
-                    keyboardType: TextInputType.text,
-                    enabled: !isLoading,
-                    validator: (value) {
-                      final parts = (value ?? '').trim().split(RegExp(r'\s+'));
-                      if (parts.length < 2) {
-                        return 'Adınızı ve soyadınızı girin';
-                      }
-                      return null;
-                    },
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: SvgPicture.asset(
-                        AppAssets.userIcon,
+                    CustomPasswordField(
+                      controller: _passwordController,
+                      focusNode: _passwordFocusNode,
+                      enabled: !isLoading,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(
+                          AuthInputValidators.maxPasswordLength,
+                        ),
+                      ],
+                      onSubmitted: (_) => _registerParent(),
+                      prefixIcon: SvgPicture.asset(
+                        AppAssets.lockIcon,
                         colorFilter: ColorFilter.mode(
                           AppColors.secondaryColor,
                           BlendMode.srcIn,
                         ),
                       ),
+                      hintText: 'Şifre',
+                      validator: AuthInputValidators.password,
                     ),
-                  ),
 
-                  SizedBox(height: 12),
+                    SizedBox(height: 16),
 
-                  CustomTextField(
-                    controller: _mailController,
-                    hintText: 'E-posta',
-                    keyboardType: TextInputType.emailAddress,
-                    enabled: !isLoading,
-                    validator: (value) {
-                      final email = value?.trim() ?? '';
-                      if (email.isEmpty) return 'E-posta adresinizi girin';
-                      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                          .hasMatch(email)) {
-                        return 'Geçerli bir e-posta adresi girin';
-                      }
-                      return null;
-                    },
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: SvgPicture.asset(
-                        AppAssets.mailIcon,
-                        colorFilter: ColorFilter.mode(
-                          AppColors.secondaryColor,
-                          BlendMode.srcIn,
+                    CustomButton(
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.activeBorderColor,
+                          blurRadius: 0,
+                          offset: const Offset(4, 2),
+                        ),
+                      ],
+                      width: double.infinity,
+                      borderRadius: 16,
+                      borderColor: AppColors.activeBorderColor,
+                      borderWidth: 3,
+                      backgroundColor: AppColors.secondaryColor,
+                      vertical: 12,
+                      onPressButton: isLoading ? null : _registerParent,
+                      child: Text(
+                        "Kayıt Ol",
+                        style: TextStyle(
+                          fontSize: 20,
+                          color: Colors.white,
+                          fontFamily: 'Sora',
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
-                  ),
-
-                  SizedBox(height: 12),
-
-                  CustomPasswordField(
-                    controller: _passwordController,
-                    enabled: !isLoading,
-                    prefixIcon: SvgPicture.asset(
-                      AppAssets.lockIcon,
-                      colorFilter: ColorFilter.mode(
-                        AppColors.secondaryColor,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                    hintText: 'Şifre',
-                    validator: (v) {
-                      if (v == null || v.length < 6) {
-                        return 'Şifre en az 6 karakter olmalı';
-                      }
-                      return null;
-                    },
-                  ),
-
-                  SizedBox(height: 16),
-
-                  CustomButton(
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.activeBorderColor,
-                        blurRadius: 0,
-                        offset: const Offset(4, 2),
-                      ),
-                    ],
-                    width: double.infinity,
-                    borderRadius: 16,
-                    borderColor: AppColors.activeBorderColor,
-                    borderWidth: 3,
-                    backgroundColor: AppColors.secondaryColor,
-                    vertical: 12,
-                    onPressButton: isLoading ? null : _registerParent,
-                    child: Text(
-                      "Kayıt Ol",
-                      style: TextStyle(
-                        fontSize: 20,
-                        color: Colors.white,
-                        fontFamily: 'Sora',
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 16),
-                  _buildOtherLoginMethod(),
-                ],
-              ),
-            ],
+                    SizedBox(height: 16),
+                    _buildOtherLoginMethod(),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  bool get _hasValidName {
+    final parts = _nameSurnameController.text.trim().split(RegExp(r'\s+'));
+    return parts.length >= 2;
+  }
+
+  void _normalizeEmail() {
+    final normalized = AuthInputValidators.normalizeEmail(_mailController.text);
+    _mailController.value = TextEditingValue(
+      text: normalized,
+      selection: TextSelection.collapsed(offset: normalized.length),
+    );
+  }
+
+  void _onEmailSubmitted() {
+    _normalizeEmail();
+    _passwordFocusNode.requestFocus();
+  }
+
   Future<void> _registerParent() async {
-    if (!_formKey.currentState!.validate()) return;
+    _normalizeEmail();
+    if (!_formKey.currentState!.validate()) {
+      if (!_hasValidName) {
+        _nameFocusNode.requestFocus();
+      } else if (AuthInputValidators.email(_mailController.text) != null) {
+        _emailFocusNode.requestFocus();
+      } else {
+        _passwordFocusNode.requestFocus();
+      }
+      return;
+    }
 
     final nameParts = _nameSurnameController.text.trim().split(RegExp(r'\s+'));
     final viewModel = context.read<ParentAuthViewModel>();

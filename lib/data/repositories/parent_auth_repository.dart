@@ -78,10 +78,16 @@ class FirebaseParentAuthRepository implements ParentAuthRepository {
     required String email,
     required String password,
   }) async {
-    final credential = await _firebaseAuth.createUserWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
+    late final UserCredential credential;
+    try {
+      credential = await _firebaseAuth
+          .createUserWithEmailAndPassword(email: email, password: password)
+          .timeout(_requestTimeout);
+    } on TimeoutException {
+      await _firebaseAuth.signOut();
+      rethrow;
+    }
+
     final user = credential.user;
     if (user == null) {
       throw const AppException(AppError.notAuthenticated);
@@ -94,7 +100,32 @@ class FirebaseParentAuthRepository implements ParentAuthRepository {
       email: email,
       createdAt: DateTime.now().toUtc(),
     );
-    await _firestore.collection('parents').doc(user.uid).set(parent.toMap());
+    try {
+      await _firestore
+          .collection('parents')
+          .doc(user.uid)
+          .set(parent.toMap())
+          .timeout(_requestTimeout);
+    } on FirebaseException catch (error, stackTrace) {
+      await _rollbackRegistration(user);
+      Error.throwWithStackTrace(error, stackTrace);
+    } on TimeoutException catch (error, stackTrace) {
+      await _rollbackRegistration(user);
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+
     return parent;
+  }
+
+  Future<void> _rollbackRegistration(User user) async {
+    try {
+      await user.delete().timeout(_requestTimeout);
+    } on FirebaseAuthException {
+      await _firebaseAuth.signOut();
+      throw const AppException(AppError.writeFailed);
+    } on TimeoutException {
+      await _firebaseAuth.signOut();
+      throw const AppException(AppError.writeFailed);
+    }
   }
 }
