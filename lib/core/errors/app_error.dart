@@ -14,6 +14,7 @@ enum AppError {
   playServicesUnavailable,
   accountExistsWithDifferentCredential,
   notParentAccount,
+  notTeacherAccount,
 
   // ── Network ───────────────────────────
   noInternetConnection,
@@ -84,6 +85,8 @@ extension AppErrorExtension on AppError {
         return 'Bu e-posta e-posta/şifre ile kayıtlı. Önce o şekilde giriş yapın.';
       case AppError.notParentAccount:
         return 'Bu hesap bir veli profiline bağlı değil.';
+      case AppError.notTeacherAccount:
+        return 'Bu hesap bir öğretmen profiline bağlı değil.';
       case AppError.requestTimeout:
         return 'İstek zaman aşımına uğradı. Bağlantınızı kontrol edip tekrar deneyin.';
       case AppError.serverError:

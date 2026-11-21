@@ -54,7 +54,7 @@ class AppRouter {
         path:
             '/chose_account_type_view/parent_login_view/teacher_register_view',
         name: 'teacher_register_view',
-        builder: (context, state) => TeacherRegisterView(),
+        builder: (context, state) => const TeacherRegisterView(),
       ),
 
       GoRoute(

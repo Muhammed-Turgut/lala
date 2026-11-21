@@ -12,5 +12,15 @@ service cloud.firestore {
         && request.auth.uid == parentUid
         && request.resource.data.uid == parentUid;
     }
+    match /teachers/{teacherUid} {
+      allow create: if request.auth != null
+        && request.auth.uid == teacherUid
+        && request.resource.data.uid == teacherUid;
+      allow read: if request.auth != null
+        && request.auth.uid == teacherUid;
+      allow update: if request.auth != null
+        && request.auth.uid == teacherUid
+        && request.resource.data.uid == teacherUid;
+    }
   }
 }

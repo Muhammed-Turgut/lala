@@ -5,11 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/validators/auth_input_validators.dart';
+import 'package:lala/presentation/view_models/teacher_auth_view_model.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
+import 'package:lala/presentation/widgets/common/common_loading_overlay.dart';
+import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_password_field.dart';
 import 'package:lala/presentation/widgets/common/custom_social_media_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
+import 'package:provider/provider.dart';
 
 class TeacherLoginView extends StatefulWidget {
   const TeacherLoginView({super.key});
@@ -36,54 +40,63 @@ class _TeacherLoginViewState extends State<TeacherLoginView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldColor,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: _buildBody(context),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: GestureDetector(
-            onTap: () {
-              context.push(
-                '/chose_account_type_view/parent_login_view/teacher_register_view',
-              );
-            },
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  "Bir hesabınız yok mu? ",
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.black,
-                    fontFamily: 'Sora',
-                    fontWeight: FontWeight.w600,
-                  ),
+    final isLoading = context.watch<TeacherAuthViewModel>().state.isLoading;
+
+    return Stack(
+      children: [
+        Scaffold(
+          backgroundColor: AppColors.scaffoldColor,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: _buildBody(context),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: GestureDetector(
+                onTap: () {
+                  context.push(
+                    '/chose_account_type_view/parent_login_view/teacher_register_view',
+                  );
+                },
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      "Bir hesabınız yok mu? ",
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.black,
+                        fontFamily: 'Sora',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      "Kayıt Ol",
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: AppColors.secondaryColor,
+                        fontFamily: 'Sora',
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  "Kayıt Ol",
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: AppColors.secondaryColor,
-                    fontFamily: 'Sora',
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+        if (isLoading) const CommonLoadingOverlay(),
+      ],
     );
   }
 
   Widget _buildBody(BuildContext context) {
+    final isLoading = context.watch<TeacherAuthViewModel>().state.isLoading;
+
     return SingleChildScrollView(
       child: AutofillGroup(
         child: Form(
@@ -159,6 +172,7 @@ class _TeacherLoginViewState extends State<TeacherLoginView> {
                       enableSuggestions: false,
                       textCapitalization: TextCapitalization.none,
                       onSubmitted: (_) => _onEmailSubmitted(),
+                      enabled: !isLoading,
                       validator: AuthInputValidators.email,
                       prefixIcon: Padding(
                         padding: const EdgeInsets.all(8.0),
@@ -177,13 +191,14 @@ class _TeacherLoginViewState extends State<TeacherLoginView> {
                     CustomPasswordField(
                       controller: _passwordController,
                       focusNode: _passwordFocusNode,
+                      enabled: !isLoading,
                       inputFormatters: [
                         LengthLimitingTextInputFormatter(
                           AuthInputValidators.maxPasswordLength,
                         ),
                       ],
                       textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _validateForm(),
+                      onSubmitted: (_) => _signIn(),
                       prefixIcon: SvgPicture.asset(
                         AppAssets.lockIcon,
                         colorFilter: ColorFilter.mode(
@@ -234,7 +249,7 @@ class _TeacherLoginViewState extends State<TeacherLoginView> {
                       borderWidth: 3,
                       backgroundColor: AppColors.secondaryColor,
                       vertical: 12,
-                      onPressButton: _validateForm,
+                      onPressButton: isLoading ? null : _signIn,
                       child: Text(
                         "Giriş Yap",
                         style: TextStyle(
@@ -272,9 +287,33 @@ class _TeacherLoginViewState extends State<TeacherLoginView> {
     _passwordFocusNode.requestFocus();
   }
 
-  void _validateForm() {
+  Future<void> _signIn() async {
     _normalizeEmail();
-    if (_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      if (AuthInputValidators.email(_emailController.text) != null) {
+        _emailFocusNode.requestFocus();
+      } else {
+        _passwordFocusNode.requestFocus();
+      }
+      return;
+    }
+
+    final viewModel = context.read<TeacherAuthViewModel>();
+    final signedIn = await viewModel.signIn(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+    if (!mounted) return;
+
+    if (signedIn) {
+      context.go('/home');
+      return;
+    }
+
+    final message = viewModel.state.localizedErrorMessage;
+    if (message != null) {
+      CommonMessageBar.showError(context, message);
+    }
 
     if (AuthInputValidators.email(_emailController.text) != null) {
       _emailFocusNode.requestFocus();
