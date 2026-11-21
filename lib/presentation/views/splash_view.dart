@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -77,7 +78,7 @@ class _SplashViewState extends State<SplashView> with WidgetsBindingObserver {
 
       if (!mounted || _hasNavigated) return;
       if (hasUsageAccess) {
-        _navigateHome(
+        await _navigateBySession(
           delay: showSplashDelay ? const Duration(seconds: 3) : Duration.zero,
         );
       } else if (showPromptIfDenied) {
@@ -120,17 +121,22 @@ class _SplashViewState extends State<SplashView> with WidgetsBindingObserver {
     _transitionTimer?.cancel();
   }
 
-  void _navigateHome({required Duration delay}) {
+  Future<void> _navigateBySession({required Duration delay}) async {
     if (_hasNavigated) return;
+
+    final user = await FirebaseAuth.instance.authStateChanges().first;
+    if (!mounted || _hasNavigated) return;
+
+    final destination = user == null ? '/chose_account_type_view' : '/home';
     _hasNavigated = true;
 
     if (delay == Duration.zero) {
-      context.go('/chose_account_type_view');
+      context.go(destination);
       return;
     }
 
     _transitionTimer = Timer(delay, () {
-      if (mounted) context.go('/chose_account_type_view');
+      if (mounted) context.go(destination);
     });
   }
 
