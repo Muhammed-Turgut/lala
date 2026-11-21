@@ -4,6 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/presentation/widgets/common/common_loading_overlay.dart';
+import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_password_field.dart';
@@ -34,48 +36,55 @@ class _ParentRegisterViewState extends State<ParentRegisterView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.scaffoldColor,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: _buildBody(context),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: GestureDetector(
-            onTap: () {
-              context.pop();
-            },
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  "Bir hesabınız var mı? ",
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.black,
-                    fontFamily: 'Sora',
-                    fontWeight: FontWeight.w600,
-                  ),
+    final isLoading = context.watch<ParentAuthViewModel>().state.isLoading;
+
+    return Stack(
+      children: [
+        Scaffold(
+          backgroundColor: AppColors.scaffoldColor,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: _buildBody(context),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: GestureDetector(
+                onTap: () {
+                  context.pop();
+                },
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      "Bir hesabınız var mı? ",
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.black,
+                        fontFamily: 'Sora',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      "Giriş Yap",
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: AppColors.secondaryColor,
+                        fontFamily: 'Sora',
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  "Giriş Yap",
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: AppColors.secondaryColor,
-                    fontFamily: 'Sora',
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+        if (isLoading) const CommonLoadingOverlay(),
+      ],
     );
   }
 
@@ -228,8 +237,7 @@ class _ParentRegisterViewState extends State<ParentRegisterView> {
                     borderWidth: 3,
                     backgroundColor: AppColors.secondaryColor,
                     vertical: 12,
-                    isLoading: isLoading,
-                    onPressButton: _registerParent,
+                    onPressButton: isLoading ? null : _registerParent,
                     child: Text(
                       "Kayıt Ol",
                       style: TextStyle(
@@ -271,9 +279,7 @@ class _ParentRegisterViewState extends State<ParentRegisterView> {
 
     final message = viewModel.state.localizedErrorMessage;
     if (message != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      CommonMessageBar.showError(context, message);
     }
   }
 

@@ -85,7 +85,7 @@ extension AppErrorExtension on AppError {
       case AppError.notParentAccount:
         return 'Bu hesap bir veli profiline bağlı değil.';
       case AppError.requestTimeout:
-        return 'Konum alınamadı. Wi‑Fi/konumu açık tutup biraz bekleyin, sonra tekrar deneyin.';
+        return 'İstek zaman aşımına uğradı. Bağlantınızı kontrol edip tekrar deneyin.';
       case AppError.serverError:
         return 'Sunucu hatası oluştu. Lütfen daha sonra deneyin.';
       case AppError.serviceUnavailable:

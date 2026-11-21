@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lala/core/constants/app_colors.dart';
 
 class CustomTextField extends StatefulWidget {
@@ -12,6 +13,13 @@ class CustomTextField extends StatefulWidget {
   final FormFieldValidator<String>? validator;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
+  final FocusNode? focusNode;
+  final List<TextInputFormatter>? inputFormatters;
+  final Iterable<String>? autofillHints;
+  final TextCapitalization textCapitalization;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final ValueChanged<String>? onSubmitted;
   final int maxLines;
   final bool enabled;
 
@@ -27,6 +35,13 @@ class CustomTextField extends StatefulWidget {
     this.validator,
     this.prefixIcon,
     this.suffixIcon,
+    this.focusNode,
+    this.inputFormatters,
+    this.autofillHints,
+    this.textCapitalization = TextCapitalization.none,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.onSubmitted,
     this.maxLines = 1,
     this.enabled = true,
   });
@@ -36,7 +51,8 @@ class CustomTextField extends StatefulWidget {
 }
 
 class _CustomTextFieldState extends State<CustomTextField> {
-  final FocusNode _focusNode = FocusNode();
+  late FocusNode _focusNode;
+  bool _ownsFocusNode = false;
   bool _focused = false;
 
   static const double _shadow = 3;
@@ -45,74 +61,154 @@ class _CustomTextFieldState extends State<CustomTextField> {
   @override
   void initState() {
     super.initState();
-    _focusNode.addListener(() {
-      setState(() => _focused = _focusNode.hasFocus);
-    });
+    _attachFocusNode();
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      _focusNode.removeListener(_handleFocusChange);
+      if (_ownsFocusNode) _focusNode.dispose();
+      _attachFocusNode();
+    }
+  }
+
+  void _attachFocusNode() {
+    _focusNode = widget.focusNode ?? FocusNode();
+    _ownsFocusNode = widget.focusNode == null;
+    _focusNode.addListener(_handleFocusChange);
+    _focused = _focusNode.hasFocus;
+  }
+
+  void _handleFocusChange() {
+    if (mounted) setState(() => _focused = _focusNode.hasFocus);
   }
 
   @override
   void dispose() {
-    _focusNode.dispose();
+    _focusNode.removeListener(_handleFocusChange);
+    if (_ownsFocusNode) _focusNode.dispose();
     super.dispose();
   }
 
-  OutlineInputBorder _border(Color color) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(_radius),
-    borderSide: BorderSide(width: 3, color: color),
-  );
+  OutlineInputBorder _border(Color color, {double width = 3}) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(_radius),
+        borderSide: BorderSide(width: width, color: color),
+      );
 
   @override
   Widget build(BuildContext context) {
-    final borderColor =
-    _focused ? AppColors.activeBorderColor : AppColors.borderColor;
+    return FormField<String>(
+      initialValue: widget.controller?.text,
+      validator: widget.validator,
+      builder: (fieldState) {
+        final hasError = fieldState.hasError;
+        final errorColor = const Color(0xFFB3261E);
+        final borderColor = hasError
+            ? errorColor
+            : _focused
+            ? AppColors.activeBorderColor
+            : AppColors.borderColor;
 
-    return Padding(
-      padding: const EdgeInsets.only(right: _shadow, bottom: _shadow),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(_radius),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.activeBorderColor,
-              offset: const Offset(_shadow, _shadow), // sağ + alt
-              blurRadius: 0,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: _shadow, bottom: _shadow),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(_radius),
+                  boxShadow: [
+                    BoxShadow(
+                      color: hasError
+                          ? errorColor
+                          : AppColors.activeBorderColor,
+                      offset: const Offset(_shadow, _shadow),
+                      blurRadius: 0,
+                    ),
+                  ],
+                ),
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focusNode,
+                  obscureText: widget.obscureText,
+                  keyboardType: widget.keyboardType,
+                  textInputAction: widget.textInputAction,
+                  onChanged: (value) {
+                    fieldState.didChange(value);
+                    widget.onChanged?.call(value);
+                  },
+                  onSubmitted: widget.onSubmitted,
+                  maxLines: widget.maxLines,
+                  enabled: widget.enabled,
+                  autocorrect: widget.autocorrect,
+                  enableSuggestions: widget.enableSuggestions,
+                  textCapitalization: widget.textCapitalization,
+                  autofillHints: widget.autofillHints,
+                  inputFormatters: widget.inputFormatters,
+                  cursorColor: AppColors.activeBorderColor,
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: widget.hintText,
+                    labelText: widget.labelText,
+                    hintStyle: const TextStyle(
+                      color: Colors.black,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                    prefixIcon: widget.prefixIcon,
+                    suffixIcon: widget.suffixIcon,
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 18,
+                    ),
+                    enabledBorder: _border(AppColors.activeBorderColor),
+                    focusedBorder: _border(
+                      hasError ? errorColor : AppColors.activeBorderColor,
+                      width: hasError ? 2 : 3,
+                    ),
+                    disabledBorder: _border(AppColors.activeBorderColor),
+                  ),
+                ),
+              ),
             ),
+            if (fieldState.errorText != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, top: 4, right: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.error_outline_rounded,
+                      size: 16,
+                      color: errorColor,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        fieldState.errorText!,
+                        style: const TextStyle(
+                          color: Color(0xFFB3261E),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
-        ),
-        child: TextFormField(
-          controller: widget.controller,
-          focusNode: _focusNode,
-          obscureText: widget.obscureText,
-          keyboardType: widget.keyboardType,
-          textInputAction: widget.textInputAction,
-          onChanged: widget.onChanged,
-          validator: widget.validator,
-          maxLines: widget.maxLines,
-          enabled: widget.enabled,
-          cursorColor: AppColors.activeBorderColor, // imleç rengi
-          style: const TextStyle(               // kullanıcının yazdığı metin
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
-          ),
-          decoration: InputDecoration(
-            hintText: widget.hintText,
-            labelText: widget.labelText,
-            hintStyle: TextStyle(color: Colors.black, fontWeight: FontWeight.w600, fontSize: 16),
-            prefixIcon: widget.prefixIcon,
-            suffixIcon: widget.suffixIcon,
-            filled: true, // gölgenin içeriden görünmemesi için şart
-            fillColor: Colors.white,
-            contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-            enabledBorder: _border(AppColors.activeBorderColor),
-            focusedBorder: _border(AppColors.activeBorderColor),
-            disabledBorder: _border(AppColors.activeBorderColor),
-            errorBorder: _border(Colors.red),
-            focusedErrorBorder: _border(Colors.red),
-          ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

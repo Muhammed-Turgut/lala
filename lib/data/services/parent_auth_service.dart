@@ -7,7 +7,10 @@ class ParentAuthService {
   final ParentAuthRepository _repository;
 
   Future<String> signIn({required String email, required String password}) {
-    return _repository.signIn(email: email.trim(), password: password);
+    return _repository.signIn(
+      email: email.trim().toLowerCase(),
+      password: password,
+    );
   }
 
   Future<ParentModel> register({

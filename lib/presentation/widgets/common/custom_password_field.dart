@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lala/core/constants/app_colors.dart';
+
 import 'custom_text_filed.dart'; // dosya yolunu kendi projenize göre düzeltin
 
 class CustomPasswordField extends StatefulWidget {
@@ -10,6 +12,9 @@ class CustomPasswordField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final FormFieldValidator<String>? validator;
   final Widget? prefixIcon;
+  final FocusNode? focusNode;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onSubmitted;
   final bool enabled;
 
   const CustomPasswordField({
@@ -21,6 +26,9 @@ class CustomPasswordField extends StatefulWidget {
     this.onChanged,
     this.validator,
     this.prefixIcon = const Icon(Icons.lock_outline),
+    this.focusNode,
+    this.inputFormatters,
+    this.onSubmitted,
     this.enabled = true,
   });
 
@@ -38,11 +46,17 @@ class _CustomPasswordFieldState extends State<CustomPasswordField> {
       hintText: widget.hintText,
       labelText: widget.labelText,
       obscureText: _obscure,
-      keyboardType: TextInputType.visiblePassword,
       textInputAction: widget.textInputAction,
       onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
       validator: widget.validator,
       prefixIcon: widget.prefixIcon,
+      focusNode: widget.focusNode,
+      inputFormatters: widget.inputFormatters,
+      autofillHints: const [AutofillHints.password],
+      autocorrect: false,
+      enableSuggestions: false,
+      textCapitalization: TextCapitalization.none,
       enabled: widget.enabled,
       suffixIcon: IconButton(
         icon: Icon(

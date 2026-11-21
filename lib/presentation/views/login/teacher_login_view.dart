@@ -1,17 +1,38 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/core/validators/auth_input_validators.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_password_field.dart';
 import 'package:lala/presentation/widgets/common/custom_social_media_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
 
-class TeacherLoginView extends StatelessWidget {
+class TeacherLoginView extends StatefulWidget {
   const TeacherLoginView({super.key});
+
+  @override
+  State<TeacherLoginView> createState() => _TeacherLoginViewState();
+}
+
+class _TeacherLoginViewState extends State<TeacherLoginView> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _emailFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,194 +49,242 @@ class TeacherLoginView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: GestureDetector(
-            onTap: (){
-              context.push('/chose_account_type_view/parent_login_view/teacher_register_view');
+            onTap: () {
+              context.push(
+                '/chose_account_type_view/parent_login_view/teacher_register_view',
+              );
             },
             child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                "Bir hesabınız yok mu? ",
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.black,
-                  fontFamily: 'Sora',
-                  fontWeight: FontWeight.w600,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  "Bir hesabınız yok mu? ",
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.black,
+                    fontFamily: 'Sora',
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              Text(
-                "Kayıt Ol",
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppColors.secondaryColor,
-                  fontFamily: 'Sora',
-                  fontWeight: FontWeight.w800,
+                Text(
+                  "Kayıt Ol",
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: AppColors.secondaryColor,
+                    fontFamily: 'Sora',
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-            ],
-           ),
-          )
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
   Widget _buildBody(BuildContext context) {
-    final _controller = TextEditingController();
-    final _passwordController = TextEditingController();
-
     return SingleChildScrollView(
-      child: Container(
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Column(
+      child: AutofillGroup(
+        child: Form(
+          key: _formKey,
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
+                Column(
                   children: [
-                    CustomBackButton(
-                      onTap: () {
-                        context.pop();
-                      },
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        CustomBackButton(
+                          onTap: () {
+                            context.pop();
+                          },
+                        ),
+                      ],
+                    ),
+                    Image.asset(AppAssets.appSplashLogo, width: 140),
+
+                    SizedBox(height: 24),
+                    Column(
+                      children: [
+                        Text(
+                          "Öğretmenler İçin",
+                          style: TextStyle(
+                            fontSize: 28,
+                            color: Colors.black,
+                            fontFamily: 'Sora',
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+
+                        SizedBox(height: 8),
+
+                        Text(
+                          "Lütfen Hesbınıza\nGiriş Yapın",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 24,
+                            color: AppColors.secondaryColor,
+                            fontFamily: 'Sora',
+                            fontWeight: FontWeight.w800,
+                            height: 1,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                Image.asset(AppAssets.appSplashLogo,width: 140),
 
-                SizedBox(height: 24),
+                SizedBox(height: 32),
+
                 Column(
                   children: [
-                    Text(
-                      "Öğretmenler İçin",
-                      style: TextStyle(
-                        fontSize: 28,
-                        color: Colors.black,
-                        fontFamily: 'Sora',
-                        fontWeight: FontWeight.w800,
+                    CustomTextField(
+                      controller: _emailController,
+                      focusNode: _emailFocusNode,
+                      hintText: 'E-posta',
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.deny(RegExp(r'\s')),
+                        LengthLimitingTextInputFormatter(
+                          AuthInputValidators.maxEmailLength,
+                        ),
+                      ],
+                      autofillHints: const [AutofillHints.email],
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textCapitalization: TextCapitalization.none,
+                      onSubmitted: (_) => _onEmailSubmitted(),
+                      validator: AuthInputValidators.email,
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: SvgPicture.asset(
+                          AppAssets.mailIcon,
+                          colorFilter: ColorFilter.mode(
+                            AppColors.secondaryColor,
+                            BlendMode.srcIn,
+                          ),
+                        ),
                       ),
+                    ),
+
+                    SizedBox(height: 12),
+
+                    CustomPasswordField(
+                      controller: _passwordController,
+                      focusNode: _passwordFocusNode,
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(
+                          AuthInputValidators.maxPasswordLength,
+                        ),
+                      ],
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _validateForm(),
+                      prefixIcon: SvgPicture.asset(
+                        AppAssets.lockIcon,
+                        colorFilter: ColorFilter.mode(
+                          AppColors.secondaryColor,
+                          BlendMode.srcIn,
+                        ),
+                      ),
+                      hintText: 'Şifre',
+                      validator: AuthInputValidators.password,
                     ),
 
                     SizedBox(height: 8),
 
-                    Text(
-                      "Lütfen Hesbınıza\nGiriş Yapın",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 24,
-                        color: AppColors.secondaryColor,
-                        fontFamily: 'Sora',
-                        fontWeight: FontWeight.w800,
-                        height: 1,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            //Burası Veliler için olan kayıt olma alanı.
+                          },
+                          child: Text(
+                            "Şifrenizimi unuttunuz?",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.black,
+                              fontFamily: 'Sora',
+                              fontWeight: FontWeight.w500,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ],
-            ),
 
-            SizedBox(height: 32),
+                    SizedBox(height: 16),
 
-            Column(
-              children: [
-                CustomTextField(
-                  controller: _controller,
-                  hintText: 'E-posta',
-                  keyboardType: TextInputType.emailAddress,
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: SvgPicture.asset(
-                      AppAssets.mailIcon,
-                      colorFilter: ColorFilter.mode(
-                        AppColors.secondaryColor,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                  ),
-                  onChanged: (v) => print(v),
-                ),
-
-                SizedBox(height: 12),
-
-                CustomPasswordField(
-                  controller: _passwordController,
-                  prefixIcon: SvgPicture.asset(
-                    AppAssets.lockIcon,
-                    colorFilter: ColorFilter.mode(
-                      AppColors.secondaryColor,
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                  hintText: 'Şifre',
-                  validator: (v) {
-                    if (v == null || v.length < 6)
-                      return 'En az 6 karakter olmalı';
-                    return null;
-                  },
-                ),
-                SizedBox(height: 8),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        //Burası Veliler için olan kayıt olma alanı.
-                      },
+                    CustomButton(
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.activeBorderColor,
+                          blurRadius: 0,
+                          offset: const Offset(4, 2),
+                        ),
+                      ],
+                      width: double.infinity,
+                      borderRadius: 16,
+                      borderColor: AppColors.activeBorderColor,
+                      borderWidth: 3,
+                      backgroundColor: AppColors.secondaryColor,
+                      vertical: 12,
+                      onPressButton: _validateForm,
                       child: Text(
-                        "Şifrenizimi unuttunuz?",
+                        "Giriş Yap",
                         style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.black,
+                          fontSize: 20,
+                          color: Colors.white,
                           fontFamily: 'Sora',
-                          fontWeight: FontWeight.w500,
-                          decoration: TextDecoration.underline,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
+                    SizedBox(height: 16),
+                    _buildOtherLoginMethod(),
                   ],
                 ),
-
-                SizedBox(height: 16),
-
-                CustomButton(
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.activeBorderColor,
-                      blurRadius: 0,
-                      offset: const Offset(4, 2),
-                    ),
-                  ],
-                  width: double.infinity,
-                  borderRadius: 16,
-                  borderColor: AppColors.activeBorderColor,
-                  borderWidth: 3,
-                  backgroundColor: AppColors.secondaryColor,
-                  vertical: 12,
-                  child: Text(
-                    "Giriş Yap",
-                    style: TextStyle(
-                      fontSize: 20,
-                      color: Colors.white,
-                      fontFamily: 'Sora',
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  onPressButton: () {},
-                ),
-                SizedBox(height: 16),
-                _buildOtherLoginMethod()
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
+  void _normalizeEmail() {
+    final normalized = AuthInputValidators.normalizeEmail(
+      _emailController.text,
+    );
+    _emailController.value = TextEditingValue(
+      text: normalized,
+      selection: TextSelection.collapsed(offset: normalized.length),
+    );
+  }
+
+  void _onEmailSubmitted() {
+    _normalizeEmail();
+    _passwordFocusNode.requestFocus();
+  }
+
+  void _validateForm() {
+    _normalizeEmail();
+    if (_formKey.currentState!.validate()) return;
+
+    if (AuthInputValidators.email(_emailController.text) != null) {
+      _emailFocusNode.requestFocus();
+    } else {
+      _passwordFocusNode.requestFocus();
+    }
+  }
+
   Widget _buildOtherLoginMethod() {
-    return Container(
+    return SizedBox(
       width: double.infinity,
       child: Column(
         children: [
@@ -235,14 +304,9 @@ class TeacherLoginView extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              CustomSocialMediaButton(icon: AppAssets.googleIcon,onTap:(){
-
-              }),
+              CustomSocialMediaButton(icon: AppAssets.googleIcon, onTap: () {}),
               SizedBox(width: 12),
-              CustomSocialMediaButton(icon: AppAssets.appleIcon,onTap:(){
-
-              })
-
+              CustomSocialMediaButton(icon: AppAssets.appleIcon, onTap: () {}),
             ],
           ),
         ],

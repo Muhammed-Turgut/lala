@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lala/core/errors/app_error.dart';
@@ -16,6 +18,8 @@ abstract interface class ParentAuthRepository {
 }
 
 class FirebaseParentAuthRepository implements ParentAuthRepository {
+  static const _requestTimeout = Duration(seconds: 15);
+
   FirebaseParentAuthRepository({
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
@@ -30,19 +34,35 @@ class FirebaseParentAuthRepository implements ParentAuthRepository {
     required String email,
     required String password,
   }) async {
-    final credential = await _firebaseAuth.signInWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
+    late final UserCredential credential;
+    try {
+      credential = await _firebaseAuth
+          .signInWithEmailAndPassword(email: email, password: password)
+          .timeout(_requestTimeout);
+    } on TimeoutException {
+      await _firebaseAuth.signOut();
+      rethrow;
+    }
     final user = credential.user;
     if (user == null) {
       throw const AppException(AppError.notAuthenticated);
     }
 
-    final parentDocument = await _firestore
-        .collection('parents')
-        .doc(user.uid)
-        .get();
+    late final DocumentSnapshot<Map<String, dynamic>> parentDocument;
+    try {
+      parentDocument = await _firestore
+          .collection('parents')
+          .doc(user.uid)
+          .get()
+          .timeout(_requestTimeout);
+    } on FirebaseException {
+      await _firebaseAuth.signOut();
+      rethrow;
+    } on TimeoutException {
+      await _firebaseAuth.signOut();
+      rethrow;
+    }
+
     if (!parentDocument.exists) {
       await _firebaseAuth.signOut();
       throw const AppException(AppError.notParentAccount);
