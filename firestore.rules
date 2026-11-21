@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /parents/{parentUid} {
+      allow create: if request.auth != null
+        && request.auth.uid == parentUid
+        && request.resource.data.uid == parentUid;
+      allow read: if request.auth != null
+        && request.auth.uid == parentUid;
+      allow update: if request.auth != null
+        && request.auth.uid == parentUid
+        && request.resource.data.uid == parentUid;
+    }
+  }
+}
