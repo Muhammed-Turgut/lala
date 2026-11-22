@@ -306,7 +306,7 @@ class _TeacherLoginViewState extends State<TeacherLoginView> {
     if (!mounted) return;
 
     if (signedIn) {
-      context.go('/home');
+      context.go('/teacher_home');
       return;
     }
 

@@ -296,7 +296,7 @@ class _TeacherRegisterViewState extends State<TeacherRegisterView> {
     if (!mounted) return;
 
     if (registered) {
-      context.go('/home');
+      context.go('/teacher_home');
       return;
     }
 

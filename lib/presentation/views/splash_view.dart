@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -127,7 +128,26 @@ class _SplashViewState extends State<SplashView> with WidgetsBindingObserver {
     final user = await FirebaseAuth.instance.authStateChanges().first;
     if (!mounted || _hasNavigated) return;
 
-    final destination = user == null ? '/chose_account_type_view' : '/home';
+    String destination = '/chose_account_type_view';
+    if (user != null) {
+      final parentDoc = await FirebaseFirestore.instance
+          .collection('parents')
+          .doc(user.uid)
+          .get();
+      if (parentDoc.exists) {
+        destination = '/parent_home';
+      } else {
+        final teacherDoc = await FirebaseFirestore.instance
+            .collection('teachers')
+            .doc(user.uid)
+            .get();
+        if (teacherDoc.exists) {
+          destination = '/teacher_home';
+        } else {
+          destination = '/chose_account_type_view';
+        }
+      }
+    }
     _hasNavigated = true;
 
     if (delay == Duration.zero) {

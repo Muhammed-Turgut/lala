@@ -325,7 +325,7 @@ class _ParentRegisterViewState extends State<ParentRegisterView> {
     if (!mounted) return;
 
     if (registered) {
-      context.go('/home');
+      context.go('/parent_home');
       return;
     }
 

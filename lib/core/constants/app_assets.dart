@@ -11,6 +11,8 @@ class AppAssets {
   static const String mockMuseumImage = "assets/images/mock_museum.png";
   static const String mockWeekMeetImage = "assets/images/mock_week_meet.png";
   static const String mockExamImage = "assets/images/mock_exame.png";
+  static const String deleteAccountDialogImage =
+      "assets/images/delete_account_image.webp";
   static const String loadingAnimation = "assets/animations/loading.json";
 
   /// iconlar

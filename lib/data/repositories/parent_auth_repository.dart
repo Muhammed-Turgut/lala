@@ -15,6 +15,8 @@ abstract interface class ParentAuthRepository {
     required String email,
     required String password,
   });
+
+  Future<void> deleteAccount();
 }
 
 class FirebaseParentAuthRepository implements ParentAuthRepository {
@@ -126,6 +128,28 @@ class FirebaseParentAuthRepository implements ParentAuthRepository {
     } on TimeoutException {
       await _firebaseAuth.signOut();
       throw const AppException(AppError.writeFailed);
+    }
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) {
+      throw const AppException(AppError.notAuthenticated);
+    }
+    try {
+      await _firestore
+          .collection('parents')
+          .doc(user.uid)
+          .delete()
+          .timeout(_requestTimeout);
+      await user.delete().timeout(_requestTimeout);
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    } on FirebaseException catch (error, stackTrace) {
+      Error.throwWithStackTrace(error, stackTrace);
+    } on FirebaseAuthException catch (error, stackTrace) {
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 }

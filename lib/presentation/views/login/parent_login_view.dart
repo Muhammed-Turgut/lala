@@ -304,7 +304,7 @@ class _ParentLoginViewState extends State<ParentLoginView> {
     if (!mounted) return;
 
     if (signedIn) {
-      context.go('/home');
+      context.go('/parent_home');
       return;
     }
 

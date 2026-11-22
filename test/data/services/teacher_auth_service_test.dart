@@ -32,6 +32,11 @@ void main() {
     expect(repository.email, 'ali@example.com');
     expect(repository.password, ' pass ');
   });
+
+  test('deleteAccount calls repository deleteAccount', () async {
+    await service.deleteAccount();
+    expect(repository.deleteCalled, isTrue);
+  });
 }
 
 class _FakeTeacherAuthRepository implements TeacherAuthRepository {
@@ -39,6 +44,7 @@ class _FakeTeacherAuthRepository implements TeacherAuthRepository {
   String? lastName;
   String? email;
   String? password;
+  bool deleteCalled = false;
 
   @override
   Future<String> signIn({
@@ -68,5 +74,10 @@ class _FakeTeacherAuthRepository implements TeacherAuthRepository {
       email: email,
       createdAt: DateTime.utc(2025),
     );
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    deleteCalled = true;
   }
 }

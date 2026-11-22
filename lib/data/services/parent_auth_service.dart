@@ -26,4 +26,8 @@ class ParentAuthService {
       password: password,
     );
   }
+
+  Future<void> deleteAccount() {
+    return _repository.deleteAccount();
+  }
 }
