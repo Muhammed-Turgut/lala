@@ -48,6 +48,7 @@ sahip olduğu anlamına gelmez.
 Veli ana sayfasında (`ParentMainView`) ve Öğrenme sekmesinde (`ParentLearnView`) yer alacak kazanım ve ilerleme modülü şu yapıya sahip olacaktır:
 - **Ders Bazlı Genel Görünüm:** Matematik, Türkçe, Fen Bilimleri, Sosyal Bilgiler gibi derslerin kartları ve her dersin genel tamamlama yüzdesi / ilerleme çubuğu.
 - **Ders Programı Modülü:** Çocuğun günlük ve haftalık ders saatleri, ilgili ders ve öğretmen bilgilerinin yer aldığı akış.
+- **Akıllı Çanta Hazırlığı Bildirimi (Gelecek Özellik):** Akşamları (ertesi günün ders programına göre) ve sabahları veliye "Çocuğunuzun okul çantası bugünkü ders programına göre hazırlandı mı?" şeklinde yönlendirici hatırlatma bildirimlerinin gönderilmesi.
 - **Konu Kazanımları Detayı:** Her dersin altında o hafta işlenen veya tamamlanan kazanımlar (Örn: Matematik > Kesirlerle İşlemler > %80 Tamamlandı).
 - **Destek Gereken Konular (Eyleme Dönük Uyarılar):** Öğretmenin işaretlediği veya sistemin analiz ettiği, öğrencinin zorlandığı ve ek desteğe ihtiyaç duyduğu konuların veliye özel olarak vurgulanması.
 - **Öğretmen Tavsiyeleri / Notları:** İlgili kazanım veya ödev için öğretmenin veliye özel eklediği yönlendirici açıklamalar.
