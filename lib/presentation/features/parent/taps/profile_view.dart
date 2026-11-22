@@ -11,8 +11,8 @@ import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:provider/provider.dart';
 
-class ProfileView extends StatelessWidget {
-  const ProfileView({super.key});
+class ParentProfileView extends StatelessWidget {
+  const ParentProfileView({super.key});
 
   Future<void> _showDeleteConfirmationDialog(BuildContext context) async {
     final confirmed = await showDialog<bool>(

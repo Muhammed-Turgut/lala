@@ -2,8 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:lala/core/constants/app_colors.dart';
 
-class ClassView extends StatelessWidget {
-  const ClassView({super.key});
+class ParentClassView extends StatelessWidget {
+  const ParentClassView({super.key});
 
   @override
   Widget build(BuildContext context) {

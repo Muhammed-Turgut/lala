@@ -2,8 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:lala/core/constants/app_colors.dart';
 
-class MessageView extends StatelessWidget {
-  const MessageView({super.key});
+class ParentMessageView extends StatelessWidget {
+  const ParentMessageView({super.key});
 
   @override
   Widget build(BuildContext context) {

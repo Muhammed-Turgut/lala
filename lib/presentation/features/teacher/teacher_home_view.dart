@@ -26,11 +26,11 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
   ];
 
   static const _teacherPages = [
-    MainView(),
-    ClassView(),
-    ClassView(), // Yoklama için geçici olarak ClassView/placeholder
-    MessageView(),
-    ProfileView(),
+    ParentMainView(),
+    ParentClassView(),
+    ParentClassView(), // Yoklama için geçici olarak placeholder
+    ParentMessageView(),
+    ParentProfileView(),
   ];
 
   @override

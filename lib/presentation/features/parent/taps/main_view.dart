@@ -8,14 +8,14 @@ import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_notification_icon.dart';
 
-class MainView extends StatefulWidget {
-  const MainView({super.key});
+class ParentMainView extends StatefulWidget {
+  const ParentMainView({super.key});
 
   @override
-  State<MainView> createState() => _MainViewState();
+  State<ParentMainView> createState() => _ParentMainViewState();
 }
 
-class _MainViewState extends State<MainView> {
+class _ParentMainViewState extends State<ParentMainView> {
   static const _posts = [
     (
       title: 'Müze Gezisi',
@@ -277,9 +277,9 @@ class _MainViewState extends State<MainView> {
                   BoxShadow(
                     color: AppColors.activeBorderColor,
                     offset: Offset(2, 2),
-                    blurRadius: 0
-                  )
-                ]
+                    blurRadius: 0,
+                  ),
+                ],
               ),
             ),
           ),

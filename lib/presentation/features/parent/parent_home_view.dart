@@ -27,11 +27,11 @@ class _ParentHomeViewState extends State<ParentHomeView> {
   ];
 
   static const _parentPages = [
-    MainView(),
-    LearnView(),
-    ClassView(),
-    MessageView(),
-    ProfileView(),
+    ParentMainView(),
+    ParentLearnView(),
+    ParentClassView(),
+    ParentMessageView(),
+    ParentProfileView(),
   ];
 
   @override
