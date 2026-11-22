@@ -13,7 +13,29 @@ class AppAssets {
   static const String mockExamImage = "assets/images/mock_exame.png";
   static const String deleteAccountDialogImage =
       "assets/images/delete_account_image.webp";
+  static const String learnHeaderBarImage =
+      "assets/images/learn_header_bar_image.webp";
+  static const String mathsLessonImage =
+      "assets/images/maths_lesson_image.webp";
+  static const String turkishLessonImage =
+      "assets/images/turkish_lesson_image.webp";
+  static const String socialStudiesLessonImage =
+      "assets/images/social_studies_lesson_image.webp";
+  static const String religiousCultureLessonImage =
+      "assets/images/religious_culture_lesson_image.webp";
+  static const String defaultLessonImage =
+      "assets/images/deafult_lesson_image.webp";
   static const String loadingAnimation = "assets/animations/loading.json";
+
+  /// Ders ismine göre ilgili dersin görselini (asset) döndürür. Özelleştirilmiş görsel yoksa varsayılan görseli döndürür.
+  static String getCourseImage(String courseName) {
+    final name = courseName.toLowerCase();
+    if (name.contains('matematik')) return mathsLessonImage;
+    if (name.contains('türkçe') || name.contains('turkce')) return turkishLessonImage;
+    if (name.contains('sosyal')) return socialStudiesLessonImage;
+    if (name.contains('din')) return religiousCultureLessonImage;
+    return defaultLessonImage;
+  }
 
   /// iconlar
   static const String lalaText = "assets/icons/lala.svg";

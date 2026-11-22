@@ -38,6 +38,25 @@ sahip olduğu anlamına gelmez.
 - **Düzenli okul-aile iletişimi:** Sınıfla ilgili duyurular ve sorular, kişisel
   sohbetlerin arasında kaybolmak yerine okul iletişimine ayrılmış bir yerde
   toplanır.
+- **Ders Programı (Ders Çizelgesi):** Hem veli hem de öğretmen ekranlarında yer
+  alacak günlük/haftalık ders programı alanı. Velilerin çocuklarının günlük ders
+  akışını takip edebileceği, öğretmenlerin ise gün içindeki ders saatlerini ve
+  ilgili sınıflarını görüntüleyebileceği modül.
+
+### Veli Ana Sayfası ve Kazanım / İlerleme Akışı (Detaylı Tasarım)
+
+Veli ana sayfasında (`ParentMainView`) ve Öğrenme sekmesinde (`ParentLearnView`) yer alacak kazanım ve ilerleme modülü şu yapıya sahip olacaktır:
+- **Ders Bazlı Genel Görünüm:** Matematik, Türkçe, Fen Bilimleri, Sosyal Bilgiler gibi derslerin kartları ve her dersin genel tamamlama yüzdesi / ilerleme çubuğu.
+- **Ders Programı Modülü:** Çocuğun günlük ve haftalık ders saatleri, ilgili ders ve öğretmen bilgilerinin yer aldığı akış.
+- **Konu Kazanımları Detayı:** Her dersin altında o hafta işlenen veya tamamlanan kazanımlar (Örn: Matematik > Kesirlerle İşlemler > %80 Tamamlandı).
+- **Destek Gereken Konular (Eyleme Dönük Uyarılar):** Öğretmenin işaretlediği veya sistemin analiz ettiği, öğrencinin zorlandığı ve ek desteğe ihtiyaç duyduğu konuların veliye özel olarak vurgulanması.
+- **Öğretmen Tavsiyeleri / Notları:** İlgili kazanım veya ödev için öğretmenin veliye özel eklediği yönlendirici açıklamalar.
+
+### Öğretmen Ana Sayfası ve Ders Programı Akışı (Detaylı Tasarım)
+
+Öğretmen ana sayfasında (`TeacherMainView`) yer alacak ders programı alanı şu yapıya sahip olacaktır:
+- **Günlük Ders Çizelgesi:** Öğretmenin gün içindeki ders saatleri, gireceği sınıflar ve derslik bilgileri.
+- **Hızlı Yoklama ve Akış Erişimi:** Ders programı kartı üzerinden ilgili ders saatine tıklayarak doğrudan sınıf yoklamasına ve kazanım takibine erişim kolaylığı.
 
 ## Bilimsel dayanak
 
