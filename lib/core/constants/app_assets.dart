@@ -25,6 +25,8 @@ class AppAssets {
       "assets/images/religious_culture_lesson_image.webp";
   static const String defaultLessonImage =
       "assets/images/deafult_lesson_image.webp";
+  static const String clockImage =
+      "assets/images/clock_image.webp";
   static const String loadingAnimation = "assets/animations/loading.json";
 
   /// Ders ismine göre ilgili dersin görselini (asset) döndürür. Özelleştirilmiş görsel yoksa varsayılan görseli döndürür.

@@ -7,6 +7,7 @@ import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_notification_icon.dart';
+import 'package:lala/presentation/widgets/home/schedule_section_widget.dart';
 
 class ParentMainView extends StatefulWidget {
   const ParentMainView({super.key});
@@ -77,7 +78,20 @@ class _ParentMainViewState extends State<ParentMainView> {
   }
 
   Widget _buildBody() {
-    return Container(child: Column(children: [_buildHeaderField()]));
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildHeaderField(),
+          const SizedBox(height: 20),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.0),
+            child: ScheduleSectionWidget(),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
   }
 
   Widget _buildHeaderField() {
