@@ -21,7 +21,7 @@ class _TeacherHomeViewState extends State<TeacherHomeView> {
   static const _teacherNavItems = [
     BottomNavItem(label: 'Ana Sayfa', svgAsset: AppAssets.homeIcon),
     BottomNavItem(label: 'Sınıflarım', svgAsset: AppAssets.classIcon),
-    BottomNavItem(label: 'Yoklama', svgAsset: AppAssets.learnIcon),
+    BottomNavItem(label: 'Yoklama', svgAsset: AppAssets.userCheckIcon),
     BottomNavItem(label: 'Mesajlar', svgAsset: AppAssets.messageIcon),
     BottomNavItem(label: 'Profil', svgAsset: AppAssets.profileIcon),
   ];

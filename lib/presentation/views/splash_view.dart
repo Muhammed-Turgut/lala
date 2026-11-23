@@ -151,7 +151,7 @@ class _SplashViewState extends State<SplashView> with WidgetsBindingObserver {
     _hasNavigated = true;
 
     if (delay == Duration.zero) {
-      context.go(destination);
+      if (mounted) context.go(destination);
       return;
     }
 

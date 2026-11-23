@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
@@ -77,7 +76,8 @@ class UsageAccessDialog extends StatelessWidget {
                    borderWidth: 3,
                    backgroundColor: Color(0xFFD2D2D2),
                    vertical: 12,
-                   child: Text(
+                   onPressButton: onLater,
+                   child: const Text(
                      "Daha sonra",
                      style: TextStyle(
                        fontSize: 16,
@@ -86,11 +86,10 @@ class UsageAccessDialog extends StatelessWidget {
                        fontWeight: FontWeight.w800,
                      ),
                    ),
-                   onPressButton: onLater,
                  ),
                ),
 
-               SizedBox(width: 8),
+               const SizedBox(width: 8),
 
                Expanded(
                  child: CustomButton(
@@ -103,11 +102,12 @@ class UsageAccessDialog extends StatelessWidget {
                    ],
                    width: double.infinity,
                    borderRadius: 16,
-                   borderColor: Color(0xFFB32D02),
+                   borderColor: const Color(0xFFB32D02),
                    borderWidth: 3,
                    backgroundColor: AppColors.secondaryColor,
                    vertical: 12,
-                   child: Text(
+                   onPressButton: onOpenSettings,
+                   child: const Text(
                      "Ayarlara git",
                      style: TextStyle(
                        fontSize: 16,
@@ -116,7 +116,6 @@ class UsageAccessDialog extends StatelessWidget {
                        fontWeight: FontWeight.w800,
                      ),
                    ),
-                   onPressButton: onOpenSettings,
                  ),
                ),
              ],)

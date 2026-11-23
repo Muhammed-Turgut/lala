@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_notification_icon.dart';
-import 'package:lala/presentation/widgets/home/schedule_section_widget.dart';
+import 'package:lala/presentation/widgets/home/teacher_schedule_section_widget.dart';
 
 class TeacherMainView extends StatefulWidget {
   const TeacherMainView({super.key});
@@ -18,16 +19,25 @@ class TeacherMainView extends StatefulWidget {
 class _TeacherMainViewState extends State<TeacherMainView> {
   static const _teacherPosts = [
     (
-      title: 'Ders Yoklaması',
-      description: '4-A Matematik dersi için yoklama alma zamanı geldi.',
+      title: 'Yoklama Alma Zamanı',
+      description:
+          '2-B Matematik dersiniz şu an devam ediyor. Hızlı yoklama alabilirsiniz.',
       image: AppAssets.mockExamImage,
       buttonLabel: 'Yoklama Al',
     ),
     (
-      title: 'Ödev Paylaşımı',
-      description: 'Kesirler konusu alıştırmalarını sınıfa duyurun.',
+      title: 'Müze Gezisi İzin Belgeleri',
+      description:
+          '4-A sınıfı cuma günkü gezinin izin belgelerini tamamlamayı unutmayın.',
+      image: AppAssets.mockMuseumImage,
+      buttonLabel: 'Duyuruları Gör',
+    ),
+    (
+      title: 'Haftalık Veli Görüşmeleri',
+      description:
+          'Salı ve Perşembe saat 14:30 - 15:30 arası veli randevuları aktiftir.',
       image: AppAssets.mockWeekMeetImage,
-      buttonLabel: 'Ödev Ekle',
+      buttonLabel: 'Görüşme Saatleri',
     ),
   ];
 
@@ -68,7 +78,7 @@ class _TeacherMainViewState extends State<TeacherMainView> {
             const SizedBox(height: 20),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.0),
-              child: ScheduleSectionWidget(),
+              child: TeacherScheduleSectionWidget(),
             ),
             const SizedBox(height: 24),
           ],
@@ -83,159 +93,318 @@ class _TeacherMainViewState extends State<TeacherMainView> {
       height: 330,
       decoration: const BoxDecoration(
         color: AppColors.secondaryColor,
-        border: Border(
-          bottom: BorderSide(color: AppColors.activeBorderColor, width: 2),
-        ),
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
+          bottomLeft: Radius.circular(32),
+          bottomRight: Radius.circular(32),
+        ),
+        border: Border(
+          bottom: BorderSide(color: AppColors.activeBorderColor, width: 4),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 50, left: 16, right: 16, bottom: 16),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    SvgPicture.asset(
-                      AppAssets.lalaText,
-                      height: 26,
-                      colorFilter: const ColorFilter.mode(
-                        Colors.white,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withAlpha(50),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Text(
-                        'ÖĞRETMEN',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Sora',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                CustomNotificationIcon(onTap: () {}),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: PageView.builder(
-                controller: _postPageController,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentPostIndex = index;
-                  });
-                },
-                itemCount: _teacherPosts.length,
-                itemBuilder: (context, index) {
-                  final post = _teacherPosts[index];
-                  return _buildPostCard(post);
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(
-                _teacherPosts.length,
-                (index) => Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: _currentPostIndex == index ? 18 : 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: _currentPostIndex == index
-                        ? Colors.white
-                        : Colors.white.withAlpha(100),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPostCard((
-    {String title, String description, String image, String buttonLabel}
-  ) post) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderColor, width: 2),
-      ),
-      padding: const EdgeInsets.all(12),
-      child: Row(
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  post.title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Sora',
-                  ),
-                ),
-                Text(
-                  post.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade700,
-                    fontFamily: 'Sora',
-                  ),
-                ),
-                CustomButton(
-                  onPressButton: () {},
-                  height: 36,
-                  child: Text(
-                    post.buttonLabel,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontFamily: 'Sora',
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
+          Positioned(
+            right: 0,
+            top: -42,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                color: AppColors.activeBorderColor.withAlpha(76),
+                borderRadius: const BorderRadius.all(Radius.circular(100)),
+              ),
             ),
           ),
-          const SizedBox(width: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              post.image,
-              width: 80,
-              height: 80,
-              fit: BoxFit.cover,
+          Positioned(
+            right: 0,
+            bottom: -54,
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                color: AppColors.activeBorderColor.withAlpha(76),
+                borderRadius: const BorderRadius.all(Radius.circular(100)),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            bottom: -54,
+            child: Container(
+              width: 164,
+              height: 164,
+              decoration: BoxDecoration(
+                color: AppColors.activeBorderColor.withAlpha(76),
+                borderRadius: const BorderRadius.all(Radius.circular(100)),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            top: 42,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildHeaderMainBar(),
+                const SizedBox(height: 4),
+                _buildTravelPosts(),
+                const SizedBox(height: 4),
+                _buildPostIndicators(),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildHeaderMainBar() {
+    final user = FirebaseAuth.instance.currentUser;
+    final name = user?.displayName ?? 'Canan Arslan';
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Image.asset(AppAssets.teacherModeImage, width: 42),
+            const SizedBox(width: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.inactiveBorder,
+                borderRadius: const BorderRadius.all(Radius.circular(8)),
+                border: Border.all(color: Colors.white, width: 3),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.white,
+                    offset: Offset(2, 1),
+                    blurRadius: 0,
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(6.0),
+                child: SvgPicture.asset(AppAssets.defaultUserIcon, width: 22),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Selamlar, Öğretmenim',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w400,
+                    height: 1,
+                    fontFamily: 'Sora',
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'Sora',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        CustomNotificationIcon(
+          onTap: () {},
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTravelPosts() {
+    return SizedBox(
+      height: 158,
+      child: PageView.builder(
+        controller: _postPageController,
+        clipBehavior: Clip.none,
+        itemCount: _teacherPosts.length,
+        onPageChanged: (index) {
+          setState(() {
+            _currentPostIndex = index;
+          });
+        },
+        itemBuilder: (context, index) {
+          final post = _teacherPosts[index];
+          return Padding(
+            padding: const EdgeInsets.all(4),
+            child: _buildTravelPost(
+              title: post.title,
+              description: post.description,
+              imageAsset: post.image,
+              buttonLabel: post.buttonLabel,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPostIndicators() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(_teacherPosts.length, (index) {
+        final isActive = index == _currentPostIndex;
+        return GestureDetector(
+          onTap: () {
+            _postPageController.animateToPage(
+              index,
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeInOut,
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              width: isActive ? 24 : 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: Colors.white.withAlpha(isActive ? 255 : 150),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.activeBorderColor,
+                    offset: Offset(2, 2),
+                    blurRadius: 0,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildTravelPost({
+    required String title,
+    required String description,
+    required String imageAsset,
+    required String buttonLabel,
+  }) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: const BorderRadius.all(Radius.circular(16)),
+            border: Border.all(color: AppColors.purpleBorderColor, width: 3),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.purpleBorderColor,
+                offset: Offset(2, 2),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 14),
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.black,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'Sora',
+                          height: 1.1,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Expanded(
+                        child: Text(
+                          description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black87,
+                            fontWeight: FontWeight.w400,
+                            fontFamily: 'Sora',
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                      CustomButton(
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.purpleBorderColor,
+                            blurRadius: 0,
+                            offset: Offset(3, 3),
+                          ),
+                        ],
+                        width: double.infinity,
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        borderRadius: 32,
+                        borderColor: AppColors.purpleBorderColor,
+                        borderWidth: 2,
+                        backgroundColor: AppColors.purpleColor,
+                        vertical: 2,
+                        onPressButton: () {},
+                        child: Text(
+                          buttonLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.white,
+                            fontFamily: 'Sora',
+                            fontWeight: FontWeight.w800,
+                            height: 1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Image.asset(
+                  imageAsset,
+                  width: 100,
+                  height: 100,
+                  fit: BoxFit.contain,
+                ),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          top: -10,
+          left: -8,
+          child: Image.asset(
+            AppAssets.megaphoneImage,
+            width: 80,
+            fit: BoxFit.contain,
+          ),
+        ),
+      ],
     );
   }
 }

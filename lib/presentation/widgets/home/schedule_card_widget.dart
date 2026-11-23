@@ -36,12 +36,12 @@ class ScheduleCardWidget extends StatelessWidget {
       statusText = 'Devam Ediyor';
       statusIcon = Icons.play_circle_fill_rounded;
     } else if (isCompleted) {
-      cardBgColor = Colors.grey[100]!;
-      cardBorderColor = AppColors.borderColor;
-      textColor = Colors.grey[800]!;
-      subtitleColor = Colors.grey[600]!;
-      badgeColor = Colors.green.withValues(alpha: 0.15);
-      badgeTextColor = Colors.green[800]!;
+      cardBgColor = AppColors.approveColor;
+      cardBorderColor = AppColors.approveBorderColor;
+      textColor = Colors.white;
+      subtitleColor = Colors.white.withAlpha(230);
+      badgeColor = Colors.white.withAlpha(64);
+      badgeTextColor = Colors.white;
       statusText = 'Tamamlandı';
       statusIcon = Icons.check_circle_rounded;
     }
@@ -115,9 +115,7 @@ class ScheduleCardWidget extends StatelessWidget {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: isActive
-                        ? courseBorderColor
-                        : AppColors.borderColor,
+                    color: cardBorderColor,
                     offset: const Offset(2, 2),
                     blurRadius: 0,
                   ),

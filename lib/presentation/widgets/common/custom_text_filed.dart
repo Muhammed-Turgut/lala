@@ -57,6 +57,8 @@ class CustomTextField extends StatefulWidget {
 class _CustomTextFieldState extends State<CustomTextField> {
   late FocusNode _focusNode;
   bool _ownsFocusNode = false;
+  // ignore: unused_field
+  bool _focused = false;
 
   static const double _shadow = 3;
   static const double _radius = 16;
@@ -71,6 +73,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
   void didUpdateWidget(covariant CustomTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.focusNode != widget.focusNode) {
+      _focusNode.removeListener(_handleFocusChange);
       if (_ownsFocusNode) _focusNode.dispose();
       _attachFocusNode();
     }
@@ -79,6 +82,12 @@ class _CustomTextFieldState extends State<CustomTextField> {
   void _attachFocusNode() {
     _focusNode = widget.focusNode ?? FocusNode();
     _ownsFocusNode = widget.focusNode == null;
+    _focusNode.addListener(_handleFocusChange);
+    _focused = _focusNode.hasFocus;
+  }
+
+  void _handleFocusChange() {
+    if (mounted) setState(() => _focused = _focusNode.hasFocus);
   }
 
   @override
@@ -102,8 +111,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
       builder: (fieldState) {
         final hasError = fieldState.hasError;
         final errorColor = const Color(0xFFB3261E);
-        final effectiveActiveColor = widget.activeBorderColor ?? AppColors.activeBorderColor;
-        final effectiveBorderColor = widget.borderColor ?? widget.activeBorderColor ?? AppColors.activeBorderColor;
+        final effectiveActiveColor =
+            widget.activeBorderColor ?? AppColors.activeBorderColor;
+        final effectiveBorderColor = widget.borderColor ??
+            widget.activeBorderColor ??
+            AppColors.activeBorderColor;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -115,9 +127,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                   borderRadius: BorderRadius.circular(_radius),
                   boxShadow: [
                     BoxShadow(
-                      color: hasError
-                          ? errorColor
-                          : effectiveActiveColor,
+                      color: hasError ? errorColor : effectiveActiveColor,
                       offset: const Offset(_shadow, _shadow),
                       blurRadius: 0,
                     ),

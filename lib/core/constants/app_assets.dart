@@ -6,6 +6,7 @@ class AppAssets {
   static const String appSplashLogo = "assets/images/app_splash_logo.png";
   static const String mostUsedApplicationDialogImage = "assets/images/most_used_application_dialog_image.png";
   static const String parentModeImage = "assets/images/parent_mode.png";
+  static const String teacherModeImage = "assets/images/teacher_mode.png";
   static const String megaphoneImage = "assets/images/megaphone_image.png";
   static const String mockMuseumImage = "assets/images/mock_museum.png";
   static const String mockWeekMeetImage = "assets/images/mock_week_meet.png";
@@ -60,4 +61,5 @@ class AppAssets {
   static const String notificationIcon = "assets/icons/notification_icon.svg";
   static const String defaultUserIcon = "assets/icons/default_user_icon.svg";
   static const String searchIcon = "assets/icons/search_icon.svg";
+  static const String userCheckIcon = "assets/icons/user_check.svg";
 }
