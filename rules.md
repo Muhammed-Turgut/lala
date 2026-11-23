@@ -25,3 +25,7 @@ Bu dosya, **Lala** projesine yeni kod eklerken veya mevcut kodları düzenlerken
 
 ## 5. Test ve Doğrulama
 - Yapılan her değişiklikten sonra `flutter test` komutunu çalıştırarak tüm birim ve widget testlerinin geçtiğini doğrulayın.
+
+## 6. Kullanıcı Düzenlemelerine Saygı ve Takip
+- Kullanıcı kod üzerinde kendi düzenlemelerini yaptığında, asistan kesinlikle kullanıcının bıraktığı en son güncel durumu (`IDE Context` ve dosyanın güncel hali) esas almalıdır.
+- Asistan hiçbir zaman kullanıcının yaptığı değişiklikleri ezmemeli, geri almamalı veya kendi eski kod durumuna dönmemelidir; daima kullanıcının en son güncellediği satırlardan ve tasarımdan devam etmelidir.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/schedule_item_model.dart';
+import 'package:lala/presentation/widgets/common/student_selector_widget.dart';
 import 'package:lala/presentation/widgets/home/schedule_card_widget.dart';
 
 class ScheduleSectionWidget extends StatefulWidget {
@@ -354,100 +355,14 @@ class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
         const SizedBox(height: 10),
 
         // Öğrenci Seçici (Multi-Student Selector Bar)
-        SizedBox(
-          height: 58,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: _students.length,
-            itemBuilder: (context, index) {
-              final student = _students[index];
-              final isSelected = index == _selectedStudentIndex;
-              return GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _selectedStudentIndex = index;
-                  });
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.secondaryColor
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.activeBorderColor
-                          : AppColors.borderColor,
-                      width: isSelected ? 3 : 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isSelected
-                            ? AppColors.activeBorderColor
-                            : AppColors.borderColor,
-                        offset: const Offset(2, 2),
-                        blurRadius: 0,
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 14,
-                        backgroundColor: isSelected
-                            ? Colors.white
-                            : AppColors.secondaryColor.withValues(alpha: 0.1),
-                        child: Text(
-                          student.avatar,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: isSelected
-                                ? AppColors.secondaryColor
-                                : Colors.black87,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            student.name,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              fontFamily: 'Sora',
-                              color: isSelected
-                                  ? Colors.white
-                                  : Colors.black87,
-                            ),
-                          ),
-                          Text(
-                            student.grade,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: isSelected
-                                  ? Colors.white70
-                                  : Colors.grey[600],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+        StudentSelectorWidget(
+          students: _students,
+          selectedIndex: _selectedStudentIndex,
+          onStudentSelected: (index) {
+            setState(() {
+              _selectedStudentIndex = index;
+            });
+          },
         ),
         const SizedBox(height: 12),
 

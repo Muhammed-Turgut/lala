@@ -4,13 +4,14 @@ class AppAssets {
   ///İmage
   static const String appLogo = "assets/images/app_logo.png";
   static const String appSplashLogo = "assets/images/app_splash_logo.png";
-  static const String mostUsedApplicationDialogImage =
-      "assets/images/most_used_application_dialog_image.png";
+  static const String mostUsedApplicationDialogImage = "assets/images/most_used_application_dialog_image.png";
   static const String parentModeImage = "assets/images/parent_mode.png";
   static const String megaphoneImage = "assets/images/megaphone_image.png";
   static const String mockMuseumImage = "assets/images/mock_museum.png";
   static const String mockWeekMeetImage = "assets/images/mock_week_meet.png";
   static const String mockExamImage = "assets/images/mock_exame.png";
+  static const String blackboardImage = "assets/images/blackboard_image.webp";
+
   static const String deleteAccountDialogImage =
       "assets/images/delete_account_image.webp";
   static const String learnHeaderBarImage =
@@ -25,15 +26,15 @@ class AppAssets {
       "assets/images/religious_culture_lesson_image.webp";
   static const String defaultLessonImage =
       "assets/images/deafult_lesson_image.webp";
-  static const String clockImage =
-      "assets/images/clock_image.webp";
+  static const String clockImage = "assets/images/clock_image.webp";
   static const String loadingAnimation = "assets/animations/loading.json";
 
   /// Ders ismine göre ilgili dersin görselini (asset) döndürür. Özelleştirilmiş görsel yoksa varsayılan görseli döndürür.
   static String getCourseImage(String courseName) {
     final name = courseName.toLowerCase();
     if (name.contains('matematik')) return mathsLessonImage;
-    if (name.contains('türkçe') || name.contains('turkce')) return turkishLessonImage;
+    if (name.contains('türkçe') || name.contains('turkce'))
+      return turkishLessonImage;
     if (name.contains('sosyal')) return socialStudiesLessonImage;
     if (name.contains('din')) return religiousCultureLessonImage;
     return defaultLessonImage;
