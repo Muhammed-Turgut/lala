@@ -70,11 +70,28 @@ Veli Mesajlar sekmesinde (`ParentMessageView`) yer alan iletişim modülü şu y
 - **Sohbet Listesi Kartları (`_buildChatItem`):** Öğretmen/Grup avatarı, çevrim içi göstergesi, öğretmen adı & branşı, son mesaj özeti, tarih/saat bilgisi ve okunmamış mesaj sayısı rozeti.
 - **Bireysel Sohbet Detay Ekranı (`ChatDetailView`):** Seçilen sohbet kartına tıklandığında açılan 1'e 1 mesajlaşma akışı (`CustomTextField` + `CustomButton` gönder düğmesi ile).
 
+### Veli Profil Ekranı (`ParentProfileView`) ve Aile Kontrol Merkezi (Detaylı Tasarım)
+
+Veli Profil sekmesinde (`ParentProfileView`) yer alan modüller şu yapıya sahiptir:
+- **Veli Profil Header Kartı:** Veli avatarı, adı soyadı (*Zeynep Yılmaz*), e-posta bilgisi ve 3D neobrutalist kart tasarımı.
+- **Çocuklarım & Aile Yönetimi:** Kayıtlı öğrencilerin sınıf, şube ve sağlık/alerji notları (*Zeynep Yılmaz - Fıstık Alerjisi*).
+- **Öğrenci Kodu İle Bağlanma (`Join Code`):** Öğretmenin veya okulun verdiği özel öğrenci kodu (`LL-9482-ZX`) ile yeni öğrenci ekleme diyaloğu.
+- **Eş / İkincil Veli Davet Etme (`Co-Parent Code`):** Anne/Baba için ikincil veli davet kodu üretme diyaloğu.
+- **Akıllı Bildirim & Sessiz Saat Ayarları:** Akıllı çanta hatırlatıcısı (akşam 20:00 / sabah 07:30) ve Sessiz Saatler (gece 21:00 - 07:00 bildirimleri sessize alma).
+- **Destek & Hesap İşlemleri:** SSS, Gizlilik Politikası, Güvenli Çıkış Yap ve Onay Diyaloglu Hesabı Sil (`CustomButton`).
+
 ### Öğretmen Ana Sayfası ve Ders Programı Akışı (Detaylı Tasarım)
 
 Öğretmen ana sayfasında (`TeacherMainView`) yer alacak ders programı alanı şu yapıya sahip olacaktır:
 - **Günlük Ders Çizelgesi:** Öğretmenin gün içindeki ders saatleri, gireceği sınıflar ve derslik bilgileri.
 - **Hızlı Yoklama ve Akış Erişimi:** Ders programı kartı üzerinden ilgili ders saatine tıklayarak doğrudan sınıf yoklamasına ve kazanım takibine erişim kolaylığı.
+
+## Rakip ve Dünya Standartları Analizi (ClassDojo, ParentSquare, Bloomz, E-Okul VBS)
+
+Projenin ürün tasarımı, dünya çapındaki ve ulusal K-12 okul-aile iletişim platformlarının incelenmesiyle şekillendirilmiştir:
+- **ClassDojo / ParentSquare Standartları:** Öğrenci katılım kodları (`Join Code`), ikincil veli erişim izinleri (`Co-Parenting`), öğretmen duyurularında otomatik çeviri altyapısı ve akıllı bildirim denetimleri.
+- **Bloomz / Seesaw Standartları:** Sessiz saatler (`Quiet Hours 21:00 - 07:00`), öğrenci sağlık/alerji durum notları ve birebir öğretmen görüşme randevuları.
+- **MEB E-Okul VBS Standartları:** Türkiye müfredatı ilkokul (6 ders) ve ortaokul (7 ders) zaman çizelgeleri, ders içi kazanım takibi ve anlık devamsızlık bildirimleri.
 
 ## Bilimsel dayanak
 
