@@ -534,7 +534,15 @@ class _ParentClassViewState extends State<ParentClassView> {
                 borderColor: AppColors.purpleBorderColor,
                 borderWidth: 2,
                 backgroundColor: AppColors.purpleColor,
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.purpleBorderColor,
+                    offset: Offset(2, 2),
+                    blurRadius: 0,
+                  ),
+                ],
                 vertical: 2,
+                horizontal: 12,
                 child: const Text(
                   'İncele / Soru Sor',
                   style: TextStyle(

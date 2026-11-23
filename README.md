@@ -91,7 +91,10 @@ Veli Profil sekmesinde (`ParentProfileView`) yer alan modüller şu yapıya sahi
 
 Öğretmen Sınıflarım sekmesinde (`TeacherClassesView`) yer alan modüller şu yapıya sahiptir:
 - **Sorumlu Olunan Sınıflar Listesi:** 4-A Matematik, 2-B Matematik gibi öğretmenin girdiği sınıfların ders kartları ve mevcudiyet özeti.
-- **Sınıf Karatahtası Ödev ve Duyuru Panosu:** Sınıfa özel yayınlanan ödevler, çözümlü soru örnekleri ve etkinlik kartları.
+- **Sınıf Karatahtası Ödev ve Duyuru Panosu:** Sınıfa özel yayınlanan ödevler, çözümlü soru örnekleri ve tebeşir düzenleme panosu.
+- **Ödev Düzenleme ve Silme Modülü (`_showEditHomeworkBottomSheet`):** Öğretmenin yayınladığı ödevlerde yapılan hataları düzeltmesi, ödev detaylarını güncellemesi ve silmesi için modal alt panel.
+- **Sınıf Duyurusu Yayınlama ve Yönetim Modülü (`_showEditFeedBottomSheet`):** Öğretmenin sınıfa özel yeni duyuru yayınlaması, mevcut duyuruları düzenlemesi veya silmesi için neobrutalist modal panel.
+- **Sınıf Fotoğraf Galerisi Modülü (`_buildClassGallery`):** Sınıf içi etkinlik, müze gezisi ve ders sergisi fotoğraflarının yatay akışla sunulması ve `CustomButton` ile fotoğrafların albüme eklenmesi.
 
 ### Öğretmen Yoklama Ekranı (`TeacherAttendanceView`) ve Devamsızlık Takibi (Detaylı Tasarım)
 

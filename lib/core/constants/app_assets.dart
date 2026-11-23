@@ -28,6 +28,11 @@ class AppAssets {
       "assets/images/religious_culture_lesson_image.webp";
   static const String defaultLessonImage =
       "assets/images/deafult_lesson_image.webp";
+  static const String schoolImage1 = "assets/images/school_image1.jpg";
+  static const String schoolImage2 = "assets/images/school_image2.jpg";
+  static const String schoolImage3 = "assets/images/school_image3.jpg";
+  static const String schoolImage4 = "assets/images/school_image4.jpg";
+  static const String schoolImage5 = "assets/images/school_image5.jpg";
   static const String clockImage = "assets/images/clock_image.webp";
   static const String loadingAnimation = "assets/animations/loading.json";
 

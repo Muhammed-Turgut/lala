@@ -10,6 +10,8 @@ class AppColors {
   static const Color inactiveBorder = Color(0xFFE3E3E3);
   static const Color purpleBorderColor = Color(0xFF782ABD);
   static const Color purpleColor = Color(0xFFA241F6);
+  static const Color pinkColor = Color(0xFFFF4081);
+  static const Color pinkBorderColor = Color(0xFFC2185B);
   static const Color approveColor = Color(0xFF7DD127);
   static const Color approveBorderColor = Color(0xFF6EC119);
 
