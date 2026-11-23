@@ -22,6 +22,8 @@ class CustomTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final int maxLines;
   final bool enabled;
+  final Color? borderColor;
+  final Color? activeBorderColor;
 
   const CustomTextField({
     super.key,
@@ -44,6 +46,8 @@ class CustomTextField extends StatefulWidget {
     this.onSubmitted,
     this.maxLines = 1,
     this.enabled = true,
+    this.borderColor,
+    this.activeBorderColor,
   });
 
   @override
@@ -106,11 +110,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
       builder: (fieldState) {
         final hasError = fieldState.hasError;
         final errorColor = const Color(0xFFB3261E);
-        final borderColor = hasError
-            ? errorColor
-            : _focused
-            ? AppColors.activeBorderColor
-            : AppColors.borderColor;
+        final effectiveActiveColor = widget.activeBorderColor ?? AppColors.activeBorderColor;
+        final effectiveBorderColor = widget.borderColor ?? widget.activeBorderColor ?? AppColors.activeBorderColor;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,7 +125,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                     BoxShadow(
                       color: hasError
                           ? errorColor
-                          : AppColors.activeBorderColor,
+                          : effectiveActiveColor,
                       offset: const Offset(_shadow, _shadow),
                       blurRadius: 0,
                     ),
@@ -148,7 +149,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                   textCapitalization: widget.textCapitalization,
                   autofillHints: widget.autofillHints,
                   inputFormatters: widget.inputFormatters,
-                  cursorColor: AppColors.activeBorderColor,
+                  cursorColor: effectiveActiveColor,
                   style: const TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.w600,
@@ -170,12 +171,12 @@ class _CustomTextFieldState extends State<CustomTextField> {
                       horizontal: 16,
                       vertical: 18,
                     ),
-                    enabledBorder: _border(AppColors.activeBorderColor),
+                    enabledBorder: _border(effectiveBorderColor),
                     focusedBorder: _border(
-                      hasError ? errorColor : AppColors.activeBorderColor,
+                      hasError ? errorColor : effectiveActiveColor,
                       width: hasError ? 2 : 3,
                     ),
-                    disabledBorder: _border(AppColors.activeBorderColor),
+                    disabledBorder: _border(effectiveBorderColor),
                   ),
                 ),
               ),

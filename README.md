@@ -61,6 +61,15 @@ Veli Sınıf sekmesinde (`ParentClassView`) yer alan modüller şu yapıya sahip
 - **Sınıf Duyuruları & Çözümlü Ödev Akışı (`_buildFeedItem`):** Öğretmenin yayınladığı duyuru, ödev açıklamaları ve çözümlü soru örnekleri kartları (*"İncele / Soru Sor"* aksiyon butonu ile).
 - **Sınıf ve Branş Öğretmenleri Kadrosu (`_buildTeacherCard`):** Sınıf öğretmeni ve ders öğretmenlerinin listesi, veli görüşme gün/saatleri ve doğrudan mesaj gönderme butonları.
 
+### Veli Mesajlar Ekranı (`ParentMessageView`) ve İletişim Akışı (Detaylı Tasarım)
+
+Veli Mesajlar sekmesinde (`ParentMessageView`) yer alan iletişim modülü şu yapıya sahiptir:
+- **Tek Birleşik Gelen Kutusu:** Velinin tüm öğretmen sohbetlerini ve sınıf grubu duyurularını tek bir yerde toplayan birleşik mesajlaşma akışı.
+- **Arama Barı (`CustomTextField`):** Öğretmen adı veya mesaj içeriğinde hızlı arama yapma alanı.
+- **Kategori Çipleri:** `Tümü`, `Öğretmenler` (1'e 1 özel öğretmen sohbetleri), `Sınıf Grupları` (4-A Veli Grubu) ve `Okul Duyuruları`.
+- **Sohbet Listesi Kartları (`_buildChatItem`):** Öğretmen/Grup avatarı, çevrim içi göstergesi, öğretmen adı & branşı, son mesaj özeti, tarih/saat bilgisi ve okunmamış mesaj sayısı rozeti.
+- **Bireysel Sohbet Detay Ekranı (`ChatDetailView`):** Seçilen sohbet kartına tıklandığında açılan 1'e 1 mesajlaşma akışı (`CustomTextField` + `CustomButton` gönder düğmesi ile).
+
 ### Öğretmen Ana Sayfası ve Ders Programı Akışı (Detaylı Tasarım)
 
 Öğretmen ana sayfasında (`TeacherMainView`) yer alacak ders programı alanı şu yapıya sahip olacaktır:

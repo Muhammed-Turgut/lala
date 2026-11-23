@@ -11,6 +11,7 @@ class AppAssets {
   static const String mockWeekMeetImage = "assets/images/mock_week_meet.png";
   static const String mockExamImage = "assets/images/mock_exame.png";
   static const String blackboardImage = "assets/images/blackboard_image.webp";
+  static const String noNotificationImage = "assets/images/no_notification_image.webp";
 
   static const String deleteAccountDialogImage =
       "assets/images/delete_account_image.webp";
@@ -57,4 +58,5 @@ class AppAssets {
   static const String profileIcon = "assets/icons/profile_icon.svg";
   static const String notificationIcon = "assets/icons/notification_icon.svg";
   static const String defaultUserIcon = "assets/icons/default_user_icon.svg";
+  static const String searchIcon = "assets/icons/search_icon.svg";
 }
