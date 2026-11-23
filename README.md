@@ -53,6 +53,14 @@ Veli ana sayfasında (`ParentMainView`) ve Öğrenme sekmesinde (`ParentLearnVie
 - **Destek Gereken Konular (Eyleme Dönük Uyarılar):** Öğretmenin işaretlediği veya sistemin analiz ettiği, öğrencinin zorlandığı ve ek desteğe ihtiyaç duyduğu konuların veliye özel olarak vurgulanması.
 - **Öğretmen Tavsiyeleri / Notları:** İlgili kazanım veya ödev için öğretmenin veliye özel eklediği yönlendirici açıklamalar.
 
+### Veli Sınıf Ekranı (`ParentClassView`) ve Karatahta Ödev Panosu (Detaylı Tasarım)
+
+Veli Sınıf sekmesinde (`ParentClassView`) yer alan modüller şu yapıya sahiptir:
+- **Çoklu Öğrenci Çip Seçicisi (`StudentSelectorWidget`):** Velinin birden fazla çocuğu varsa (Örn: *Zeynep 4-A / Ahmet 2-B*) tek tıkla ilgili çocuğun sınıf ekranına geçiş yapabilmesi.
+- **Sınıf Karatahtası Ödev Panosu (`_buildClassBlackBoard`):** Arka planda gerçek sınıf karatahtası (`blackboard_image.webp`) görseli üzerinde tebeşir estetiğiyle sunulan Sınıf Adı, Öğrenci Adı ve Günün Ödevleri özeti (maksimum 2 ödev gösterimi ve *"Tüm Ödevleri Gör"* `CustomButton` yönlendirmesi).
+- **Sınıf Duyuruları & Çözümlü Ödev Akışı (`_buildFeedItem`):** Öğretmenin yayınladığı duyuru, ödev açıklamaları ve çözümlü soru örnekleri kartları (*"İncele / Soru Sor"* aksiyon butonu ile).
+- **Sınıf ve Branş Öğretmenleri Kadrosu (`_buildTeacherCard`):** Sınıf öğretmeni ve ders öğretmenlerinin listesi, veli görüşme gün/saatleri ve doğrudan mesaj gönderme butonları.
+
 ### Öğretmen Ana Sayfası ve Ders Programı Akışı (Detaylı Tasarım)
 
 Öğretmen ana sayfasında (`TeacherMainView`) yer alacak ders programı alanı şu yapıya sahip olacaktır:
