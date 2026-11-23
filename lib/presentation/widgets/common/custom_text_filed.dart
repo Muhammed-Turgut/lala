@@ -57,7 +57,6 @@ class CustomTextField extends StatefulWidget {
 class _CustomTextFieldState extends State<CustomTextField> {
   late FocusNode _focusNode;
   bool _ownsFocusNode = false;
-  bool _focused = false;
 
   static const double _shadow = 3;
   static const double _radius = 16;
@@ -72,7 +71,6 @@ class _CustomTextFieldState extends State<CustomTextField> {
   void didUpdateWidget(covariant CustomTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.focusNode != widget.focusNode) {
-      _focusNode.removeListener(_handleFocusChange);
       if (_ownsFocusNode) _focusNode.dispose();
       _attachFocusNode();
     }
@@ -81,12 +79,6 @@ class _CustomTextFieldState extends State<CustomTextField> {
   void _attachFocusNode() {
     _focusNode = widget.focusNode ?? FocusNode();
     _ownsFocusNode = widget.focusNode == null;
-    _focusNode.addListener(_handleFocusChange);
-    _focused = _focusNode.hasFocus;
-  }
-
-  void _handleFocusChange() {
-    if (mounted) setState(() => _focused = _focusNode.hasFocus);
   }
 
   @override

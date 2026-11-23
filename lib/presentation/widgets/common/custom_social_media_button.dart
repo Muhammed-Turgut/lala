@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:lala/core/constants/app_colors.dart';
@@ -11,9 +10,7 @@ class CustomSocialMediaButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-        onTap: (){
-          onTap;
-        },
+        onTap: onTap,
         child: Container(
           width: 48,
           height: 48,
@@ -36,7 +33,7 @@ class CustomSocialMediaButton extends StatelessWidget {
             padding: const EdgeInsets.all(8.0),
             child: SvgPicture.asset(icon),
           ),
-        )
-    );;
+        ),
+    );
   }
 }

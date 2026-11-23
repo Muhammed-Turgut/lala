@@ -34,8 +34,9 @@ class AppAssets {
   static String getCourseImage(String courseName) {
     final name = courseName.toLowerCase();
     if (name.contains('matematik')) return mathsLessonImage;
-    if (name.contains('türkçe') || name.contains('turkce'))
+    if (name.contains('türkçe') || name.contains('turkce')) {
       return turkishLessonImage;
+    }
     if (name.contains('sosyal')) return socialStudiesLessonImage;
     if (name.contains('din')) return religiousCultureLessonImage;
     return defaultLessonImage;

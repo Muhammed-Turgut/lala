@@ -110,11 +110,7 @@ class ScheduleCardWidget extends StatelessWidget {
                 color: cardBgColor,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isActive
-                      ? courseBorderColor
-                      : isCompleted
-                          ? AppColors.borderColor
-                          : courseBorderColor,
+                  color: cardBorderColor,
                   width: isActive ? 3 : 2,
                 ),
                 boxShadow: [

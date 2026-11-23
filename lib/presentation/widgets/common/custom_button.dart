@@ -85,9 +85,9 @@ class CustomButton extends StatelessWidget {
         minimumSize: minimumSize,
         tapTargetSize: tapTargetSize,
         disabledBackgroundColor:
-            disabledBackgroundColor ?? backgroundColor?.withOpacity(0.5),
+            disabledBackgroundColor ?? backgroundColor?.withAlpha(128),
         disabledForegroundColor:
-            disabledForegroundColor ?? foregroundColor?.withOpacity(0.5),
+            disabledForegroundColor ?? foregroundColor?.withAlpha(128),
         elevation: elevation,
         padding:
             padding ??

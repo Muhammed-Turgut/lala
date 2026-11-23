@@ -1,5 +1,3 @@
-import 'package:flutter/cupertino.dart';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
@@ -31,10 +29,8 @@ class _ChoseAccountTypeViewState extends State<ChoseAccountTypeView> {
   }
 
   Widget _buildBody() {
-
-    return Container(
-      child: Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 16),
+    return Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 16),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lala/core/constants/app_assets.dart';
@@ -118,7 +117,7 @@ class _ParentMainViewState extends State<ParentMainView> {
               width: 180,
               height: 180,
               decoration: BoxDecoration(
-                color: AppColors.activeBorderColor.withOpacity(0.3),
+                color: AppColors.activeBorderColor.withAlpha(76),
                 borderRadius: BorderRadius.all(Radius.circular(100)),
               ),
             ),
@@ -131,7 +130,7 @@ class _ParentMainViewState extends State<ParentMainView> {
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                color: AppColors.activeBorderColor.withOpacity(0.3),
+                color: AppColors.activeBorderColor.withAlpha(76),
                 borderRadius: BorderRadius.all(Radius.circular(100)),
               ),
             ),
@@ -144,7 +143,7 @@ class _ParentMainViewState extends State<ParentMainView> {
               width: 164,
               height: 164,
               decoration: BoxDecoration(
-                color: AppColors.activeBorderColor.withOpacity(0.3),
+                color: AppColors.activeBorderColor.withAlpha(76),
                 borderRadius: BorderRadius.all(Radius.circular(100)),
               ),
             ),

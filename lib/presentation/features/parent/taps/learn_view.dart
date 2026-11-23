@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
@@ -359,7 +358,7 @@ class _ParentLearnViewState extends State<ParentLearnView> {
                               width: 40,
                               height: 40,
                               decoration: BoxDecoration(
-                                color: badgeColor.withOpacity(0.15),
+                                color: badgeColor.withAlpha(38),
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: badgeColor,
@@ -702,7 +701,7 @@ class _ParentLearnViewState extends State<ParentLearnView> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: Colors.black.withOpacity(0.9),
+                    color: Colors.black.withAlpha(230),
                     height: 1.3,
                   ),
                 ),

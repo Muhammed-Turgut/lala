@@ -80,11 +80,38 @@ Veli Profil sekmesinde (`ParentProfileView`) yer alan modüller şu yapıya sahi
 - **Akıllı Bildirim & Sessiz Saat Ayarları:** Akıllı çanta hatırlatıcısı (akşam 20:00 / sabah 07:30) ve Sessiz Saatler (gece 21:00 - 07:00 bildirimleri sessize alma).
 - **Destek & Hesap İşlemleri:** SSS, Gizlilik Politikası, Güvenli Çıkış Yap ve Onay Diyaloglu Hesabı Sil (`CustomButton`).
 
-### Öğretmen Ana Sayfası ve Ders Programı Akışı (Detaylı Tasarım)
+### Öğretmen Ana Sayfası (`TeacherMainView`) ve Ders Programı Akışı (Detaylı Tasarım)
 
-Öğretmen ana sayfasında (`TeacherMainView`) yer alacak ders programı alanı şu yapıya sahip olacaktır:
-- **Günlük Ders Çizelgesi:** Öğretmenin gün içindeki ders saatleri, gireceği sınıflar ve derslik bilgileri.
+Öğretmen ana sayfasında (`TeacherMainView`) yer alan modüller şu yapıya sahiptir:
+- **Günlük Ders Çizelgesi (`ScheduleSectionWidget`):** Öğretmenin gün içindeki ders saatleri, gireceği sınıflar ve derslik bilgileri.
 - **Hızlı Yoklama ve Akış Erişimi:** Ders programı kartı üzerinden ilgili ders saatine tıklayarak doğrudan sınıf yoklamasına ve kazanım takibine erişim kolaylığı.
+- **Sınıf Duyurusu Oluşturma & Paylaşım:** Sınıf panosuna tebeşir estetiğinde duyuru ve ödev ekleme hızlı erişim kartı.
+
+### Öğretmen Sınıflarım Ekranı (`TeacherClassesView`) ve Ders Yönetimi (Detaylı Tasarım)
+
+Öğretmen Sınıflarım sekmesinde (`TeacherClassesView`) yer alan modüller şu yapıya sahiptir:
+- **Sorumlu Olunan Sınıflar Listesi:** 4-A Matematik, 2-B Matematik gibi öğretmenin girdiği sınıfların ders kartları ve mevcudiyet özeti.
+- **Sınıf Karatahtası Ödev ve Duyuru Panosu:** Sınıfa özel yayınlanan ödevler, çözümlü soru örnekleri ve etkinlik kartları.
+
+### Öğretmen Yoklama Ekranı (`TeacherAttendanceView`) ve Devamsızlık Takibi (Detaylı Tasarım)
+
+Öğretmen Yoklama sekmesinde (`TeacherAttendanceView`) yer alan modüller şu yapıya sahiptir:
+- **Tarih & Ders Seçici:** İlgili tarih ve ders saati bazında sınıf listesini getirme.
+- **Öğrenci Durum Seçicisi:** Her öğrenci için Var / Yok / Mazeretli durum butonları.
+- **Anlık Veli Bildirimi Gönder:** Yoklama kaydedildiğinde gelmeyen öğrencilerin velilerine otomatik devamsızlık bildirimi iletme aksiyonu (`CustomButton`).
+
+### Öğretmen Mesajlar Ekranı (`TeacherMessageView`) ve İletişim Akışı (Detaylı Tasarım)
+
+Öğretmen Mesajlar sekmesinde (`TeacherMessageView`) yer alan modüller şu yapıya sahiptir:
+- **Birleşik İletişim Akışı:** Velilerle 1'e 1 özel mesajlaşmalar ve Sınıf Veli Grupları duyuru kanalları.
+- **Arama Barı (`CustomTextField`) & Kategori Çipleri:** `Tümü`, `Veliler`, `Sınıf Grupları` ve `Okul Yönetimi`.
+
+### Öğretmen Profil Ekranı (`TeacherProfileView`) ve Öğretmen Kontrol Merkezi (Detaylı Tasarım)
+
+Öğretmen Profil sekmesinde (`TeacherProfileView`) yer alan modüller şu yapıya sahiptir:
+- **Öğretmen Profil Kartı:** Öğretmen avatarı, adı soyadı (*Canan Arslan*), branşı (*Sınıf Öğretmeni*) ve okul bilgisi.
+- **Veli Görüşme Saatleri Ayarı:** Velilerin randevu alabileceği haftalık uygun görüşme gün ve saatlerinin belirlenmesi.
+- **Bildirim & Hesabım İşlemleri:** Sessiz saatler ayarı, şifre güncelleme, destek ve Güvenli Çıkış Yap düğmesi (`CustomButton`).
 
 ## Rakip ve Dünya Standartları Analizi (ClassDojo, ParentSquare, Bloomz, E-Okul VBS)
 

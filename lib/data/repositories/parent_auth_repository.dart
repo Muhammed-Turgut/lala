@@ -148,8 +148,6 @@ class FirebaseParentAuthRepository implements ParentAuthRepository {
       throw const AppException(AppError.requestTimeout);
     } on FirebaseException catch (error, stackTrace) {
       Error.throwWithStackTrace(error, stackTrace);
-    } on FirebaseAuthException catch (error, stackTrace) {
-      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 }
