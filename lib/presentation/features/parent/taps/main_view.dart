@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
@@ -229,7 +230,7 @@ class _ParentMainViewState extends State<ParentMainView> {
 
         CustomNotificationIcon(
           onTap: () {
-            // bilidirm paneline transfer için tıklama özelliği eklendi.
+            context.push('/notification_view');
           },
         ),
       ],

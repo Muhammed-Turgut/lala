@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
@@ -221,7 +222,9 @@ class _TeacherMainViewState extends State<TeacherMainView> {
           ],
         ),
         CustomNotificationIcon(
-          onTap: () {},
+          onTap: () {
+            context.push('/notification_view');
+          },
         ),
       ],
     );

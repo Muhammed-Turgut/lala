@@ -5,6 +5,7 @@ import 'package:lala/presentation/features/teacher/teacher_home_view.dart';
 import 'package:lala/presentation/views/chose_account_type_view.dart';
 import 'package:lala/presentation/views/login/parent_login_view.dart';
 import 'package:lala/presentation/views/login/teacher_login_view.dart';
+import 'package:lala/presentation/views/notification_view.dart';
 import 'package:lala/presentation/views/register/parent_register_view.dart';
 import 'package:lala/presentation/views/register/teacher_register_view.dart';
 import 'package:lala/presentation/views/splash_view.dart';
@@ -68,6 +69,12 @@ class AppRouter {
         path: '/teacher_home',
         name: 'teacher_home',
         builder: (context, state) => const TeacherHomeView(),
+      ),
+
+      GoRoute(
+        path: '/notification_view',
+        name: 'notification_view',
+        builder: (context, state) => const NotificationView(),
       ),
     ],
   );
