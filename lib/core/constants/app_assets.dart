@@ -66,5 +66,11 @@ class AppAssets {
   static const String notificationIcon = "assets/icons/notification_icon.svg";
   static const String defaultUserIcon = "assets/icons/default_user_icon.svg";
   static const String searchIcon = "assets/icons/search_icon.svg";
+  static const String nightIcon = "assets/icons/night_icon.svg";
+  static const String reminderBellIcon = "assets/icons/reminder_bell_icon.svg";
+  static const String schoolBagIcon = "assets/icons/school_bag_icon.svg";
   static const String userCheckIcon = "assets/icons/user_check.svg";
+  static const String questionMarkIcon = "assets/icons/question_mark_icon.svg";
+  static const String securityIcon = "assets/icons/security_icon.svg";
+  static const String versionIcon = "assets/icons/version_icon.svg";
 }

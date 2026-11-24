@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
@@ -9,6 +10,7 @@ import 'package:lala/data/services/parent_auth_service.dart';
 import 'package:lala/data/services/teacher_auth_service.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
+import 'package:lala/presentation/widgets/common/custom_switch.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
 import 'package:provider/provider.dart';
 
@@ -259,16 +261,8 @@ class _ParentProfileViewState extends State<ParentProfileView> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.scaffoldColor,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.activeBorderColor, width: 3),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.activeBorderColor,
-                offset: Offset(3, 3),
-                blurRadius: 0,
-              ),
-            ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -279,56 +273,31 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
+                  fontFamily: 'Sora',
                   color: Colors.black,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               Center(
                 child: Image.asset(
                   AppAssets.deleteAccountDialogImage,
                   height: 140,
                 ),
               ),
+              const SizedBox(height: 16),
               const Text(
                 'Hesabınızı kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.',
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w400,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Sora',
                   color: Colors.black87,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: CustomButton(
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.activeBorderColor,
-                          blurRadius: 0,
-                          offset: Offset(4, 2),
-                        ),
-                      ],
-                      width: double.infinity,
-                      borderRadius: 16,
-                      borderColor: AppColors.activeBorderColor,
-                      borderWidth: 3,
-                      backgroundColor: AppColors.activeBorderColor,
-                      vertical: 10,
-                      child: const Text(
-                        'Sil',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.white,
-                          fontFamily: 'Sora',
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      onPressButton: () => Navigator.of(dialogContext).pop(true),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
                     child: CustomButton(
                       boxShadow: const [
@@ -343,7 +312,9 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                       borderColor: AppColors.borderColor,
                       borderWidth: 3,
                       backgroundColor: AppColors.inactiveBorder,
-                      vertical: 10,
+                      vertical: 12,
+                      onPressButton: () =>
+                          Navigator.of(dialogContext).pop(false),
                       child: const Text(
                         'Vazgeç',
                         style: TextStyle(
@@ -353,8 +324,35 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: CustomButton(
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.activeBorderColor,
+                          blurRadius: 0,
+                          offset: Offset(4, 2),
+                        ),
+                      ],
+                      width: double.infinity,
+                      borderRadius: 16,
+                      borderColor: AppColors.activeBorderColor,
+                      borderWidth: 3,
+                      backgroundColor: AppColors.secondaryColor,
+                      vertical: 12,
                       onPressButton: () =>
-                          Navigator.of(dialogContext).pop(false),
+                          Navigator.of(dialogContext).pop(true),
+                      child: const Text(
+                        'Sil',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.white,
+                          fontFamily: 'Sora',
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -401,42 +399,43 @@ class _ParentProfileViewState extends State<ParentProfileView> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
-      appBar: AppBar(
-        title: const Text(
-          'Profilim & Aile Merkezi',
-          style: TextStyle(
-            fontFamily: 'Sora',
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Profil',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Sora',
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Veli Header Profil Kartı
+              _buildParentHeaderCard(user),
+              const SizedBox(height: 24),
+
+              // Çocuklarım ve Aile Yönetimi
+              _buildChildrenSection(context),
+              const SizedBox(height: 24),
+
+              // Akıllı Bildirim & Sessiz Saat Ayarları
+              _buildPreferencesSection(),
+              const SizedBox(height: 24),
+
+              // Destek & Bilgi
+              _buildSupportSection(),
+              const SizedBox(height: 24),
+
+              // Hesap İşlemleri (Çıkış Yap & Hesabı Sil)
+              _buildAccountActionsSection(context),
+            ],
           ),
-        ),
-        backgroundColor: AppColors.secondaryColor,
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Veli Header Profil Kartı
-            _buildParentHeaderCard(user),
-            const SizedBox(height: 24),
-
-            // Çocuklarım ve Aile Yönetimi
-            _buildChildrenSection(context),
-            const SizedBox(height: 24),
-
-            // Akıllı Bildirim & Sessiz Saat Ayarları
-            _buildPreferencesSection(),
-            const SizedBox(height: 24),
-
-            // Destek & Bilgi
-            _buildSupportSection(),
-            const SizedBox(height: 24),
-
-            // Hesap İşlemleri (Çıkış Yap & Hesabı Sil)
-            _buildAccountActionsSection(context),
-          ],
         ),
       ),
     );
@@ -696,8 +695,9 @@ class _ParentProfileViewState extends State<ParentProfileView> {
           child: Column(
             children: [
               _buildPreferenceSwitch(
-                title: '🎒 Akıllı Çanta Bildirimi',
+                title: 'Akıllı Çanta Bildirimi',
                 subtitle: 'Akşam 20:00 ve sabah 07:30 ders programına göre çanta hazırlığı uyarısı',
+                iconAsset: AppAssets.schoolBagIcon,
                 value: _preferences.smartBagNotification,
                 onChanged: (val) {
                   setState(() {
@@ -707,8 +707,9 @@ class _ParentProfileViewState extends State<ParentProfileView> {
               ),
               const Divider(height: 20),
               _buildPreferenceSwitch(
-                title: '🔔 Anlık Yoklama Bildirimi',
+                title: 'Anlık Yoklama Bildirimi',
                 subtitle: 'Çocuğunuzun derse/okula gelmeme durumunda anında push uyarısı',
+                iconAsset: AppAssets.reminderBellIcon,
                 value: _preferences.attendanceInstantAlert,
                 onChanged: (val) {
                   setState(() {
@@ -718,8 +719,9 @@ class _ParentProfileViewState extends State<ParentProfileView> {
               ),
               const Divider(height: 20),
               _buildPreferenceSwitch(
-                title: '🌙 Sessiz Saatler (Rahatsız Etme)',
+                title: 'Sessiz Saatler (Rahatsız Etme)',
                 subtitle: 'Gece 21:00 - 07:00 arası öğretmen ve sınıf mesajlarını sessize al',
+                iconAsset: AppAssets.nightIcon,
                 value: _preferences.quietHoursEnabled,
                 onChanged: (val) {
                   setState(() {
@@ -737,11 +739,23 @@ class _ParentProfileViewState extends State<ParentProfileView> {
   Widget _buildPreferenceSwitch({
     required String title,
     required String subtitle,
+    required String iconAsset,
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        SvgPicture.asset(
+          iconAsset,
+          width: 26,
+          height: 26,
+          colorFilter: const ColorFilter.mode(
+            AppColors.secondaryColor,
+            BlendMode.srcIn,
+          ),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -766,9 +780,9 @@ class _ParentProfileViewState extends State<ParentProfileView> {
             ],
           ),
         ),
-        Switch.adaptive(
+        const SizedBox(width: 8),
+        CustomSwitch(
           value: value,
-          activeTrackColor: AppColors.secondaryColor,
           onChanged: onChanged,
         ),
       ],
@@ -780,7 +794,7 @@ class _ParentProfileViewState extends State<ParentProfileView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'ℹ️ Destek ve Hakkında',
+          'Destek ve Hakkında',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -805,11 +819,20 @@ class _ParentProfileViewState extends State<ParentProfileView> {
           ),
           child: Column(
             children: [
-              _buildSupportTile('❓ Sıkça Sorulan Sorular (SSS) & Yardım'),
+              _buildSupportTile(
+                'Sıkça Sorulan Sorular (SSS) & Yardım',
+                AppAssets.questionMarkIcon,
+              ),
               const Divider(height: 16),
-              _buildSupportTile('📄 Gizlilik Politikası & KVKK Metni'),
+              _buildSupportTile(
+                'Gizlilik Politikası & KVKK Metni',
+                AppAssets.securityIcon,
+              ),
               const Divider(height: 16),
-              _buildSupportTile('ℹ️ Lala Versiyonu · v1.0.0 (Build 2026.11)'),
+              _buildSupportTile(
+                'Lala Versiyonu · v1.0.0 (Build 2026.11)',
+                AppAssets.versionIcon,
+              ),
             ],
           ),
         ),
@@ -817,19 +840,33 @@ class _ParentProfileViewState extends State<ParentProfileView> {
     );
   }
 
-  Widget _buildSupportTile(String title) {
+  Widget _buildSupportTile(String title, String iconAsset) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'Sora',
-            color: Colors.black87,
+        SvgPicture.asset(
+          iconAsset,
+          width: 26,
+          height: 26,
+          colorFilter: const ColorFilter.mode(
+            AppColors.secondaryColor,
+            BlendMode.srcIn,
           ),
         ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Sora',
+              color: Colors.black87,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
         const Icon(
           Icons.arrow_forward_ios_rounded,
           size: 14,
@@ -844,7 +881,7 @@ class _ParentProfileViewState extends State<ParentProfileView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          '🚪 Hesap İşlemleri',
+          'Hesap İşlemleri',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
