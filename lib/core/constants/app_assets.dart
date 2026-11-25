@@ -73,4 +73,7 @@ class AppAssets {
   static const String questionMarkIcon = "assets/icons/question_mark_icon.svg";
   static const String securityIcon = "assets/icons/security_icon.svg";
   static const String versionIcon = "assets/icons/version_icon.svg";
+  static const String likeDefaultIcon = "assets/icons/like_default_icon.svg";
+  static const String likeSelectedIcon = "assets/icons/like_selected_icon.svg";
+  static const String commentIcon = "assets/icons/comment_icon.svg";
 }

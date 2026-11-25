@@ -7,6 +7,7 @@ import 'package:lala/presentation/view_models/class_view_model.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/student_selector_widget.dart';
 import 'package:lala/presentation/widgets/dialogs/join_class_dialog.dart';
+import 'package:lala/presentation/widgets/home/instagram_gallery_post_card.dart';
 import 'package:provider/provider.dart';
 
 class ParentClassView extends StatefulWidget {
@@ -172,6 +173,70 @@ class _ParentClassViewState extends State<ParentClassView> {
                     ),
                     const SizedBox(height: 12),
                     ...feeds.map((feed) => _buildFeedItem(feed)),
+                    const SizedBox(height: 24),
+
+                    // Sınıf Fotoğraf Galerisi (Instagram Gönderileri)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Sınıf Fotoğraf Galerisi',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Sora',
+                            color: Colors.black87,
+                          ),
+                        ),
+                        Text(
+                          '${classVm.state.gallery.length} Gönderi',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (classVm.state.gallery.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.borderColor, width: 2),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'Bu sınıf için henüz fotoğraf paylaşılmadı.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey,
+                              fontFamily: 'Sora',
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: 380,
+                        child: ListView.separated(
+                          clipBehavior: Clip.none,
+                          scrollDirection: Axis.horizontal,
+                          itemCount: classVm.state.gallery.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 14),
+                          itemBuilder: (context, index) {
+                            final item = classVm.state.gallery[index];
+                            return SizedBox(
+                              width: 320,
+                              child: InstagramGalleryPostCard(item: item),
+                            );
+                          },
+                        ),
+                      ),
+
                     const SizedBox(height: 24),
 
                     // Sınıf Öğretmenleri Kadrosu

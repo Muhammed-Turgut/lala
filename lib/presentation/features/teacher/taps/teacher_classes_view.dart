@@ -1,8 +1,11 @@
-import 'dart:ui';
+import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/class_feed_model.dart';
@@ -17,6 +20,7 @@ import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
 import 'package:lala/presentation/widgets/dialogs/add_student_dialog.dart';
 import 'package:lala/presentation/widgets/dialogs/create_class_dialog.dart';
+import 'package:lala/presentation/widgets/home/instagram_gallery_post_card.dart';
 import 'package:provider/provider.dart';
 
 class TeacherClassesView extends StatefulWidget {
@@ -234,203 +238,11 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
     );
   }
 
-  void _showEditFeedBottomSheet(
-      BuildContext context, ClassFeedModel? feed) {
-    final titleController =
-        TextEditingController(text: feed?.title ?? '');
-    final contentController =
-        TextEditingController(text: feed?.content ?? '');
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (bottomSheetContext) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(bottomSheetContext).viewInsets.bottom,
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              color: AppColors.scaffoldColor,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(24),
-                topRight: Radius.circular(24),
-              ),
-              border: Border(
-                top: BorderSide(color: AppColors.purpleBorderColor, width: 3),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      feed == null ? 'Yeni Duyuru Yayınla' : 'Duyuruyu Düzenle',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        fontFamily: 'Sora',
-                        color: Colors.black87,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(bottomSheetContext),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  controller: titleController,
-                  hintText: 'Duyuru Başlığı (Örn: Müze Gezisi Formları)',
-                  labelText: 'Duyuru Başlığı',
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  controller: contentController,
-                  hintText: 'Duyuru Detayı ve Açıklaması',
-                  labelText: 'Duyuru Detayı',
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    if (feed != null) ...[
-                      Expanded(
-                        child: CustomButton(
-                          onPressButton: () async {
-                            final classId = context
-                                    .read<ClassViewModel>()
-                                    .state
-                                    .selectedClassId ??
-                                '';
-                            await context.read<ClassViewModel>().deleteFeed(
-                                  classId: classId,
-                                  feedId: feed.id,
-                                );
-                            if (bottomSheetContext.mounted) {
-                              Navigator.pop(bottomSheetContext);
-                            }
-                            if (context.mounted) {
-                              CommonMessageBar.showError(
-                                context,
-                                'Duyuru başarıyla silindi.',
-                              );
-                            }
-                          },
-                          height: 44,
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.turkishColor,
-                          borderColor: AppColors.turkishBorderColor,
-                          borderWidth: 2,
-                          child: const Text(
-                            'Duyuruyu Sil',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              fontFamily: 'Sora',
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: CustomButton(
-                        onPressButton: () async {
-                          final title = titleController.text.trim();
-                          final content = contentController.text.trim();
-
-                          if (title.isEmpty || content.isEmpty) {
-                            CommonMessageBar.showError(
-                              context,
-                              'Lütfen duyuru başlığını ve içeriğini doldurun.',
-                            );
-                            return;
-                          }
-
-                          final user = FirebaseAuth.instance.currentUser;
-                          final teacher = context
-                              .read<TeacherProfileViewModel>()
-                              .state
-                              .teacher;
-                          final teacherName = teacher?.fullName.isNotEmpty == true
-                              ? teacher!.fullName
-                              : (user?.displayName ?? 'Öğretmen');
-                          final teacherBranch = teacher?.subject ??
-                              teacher?.title ??
-                              'Sınıf Öğretmeni';
-                          final classId = context
-                                  .read<ClassViewModel>()
-                                  .state
-                                  .selectedClassId ??
-                              '';
-
-                          if (feed == null) {
-                            if (user != null) {
-                              await context.read<ClassViewModel>().addFeed(
-                                    classId: classId,
-                                    title: title,
-                                    content: content,
-                                    teacherName: teacherName,
-                                    teacherBranch: teacherBranch,
-                                    teacherUid: user.uid,
-                                  );
-                            }
-                          }
-
-                          if (bottomSheetContext.mounted) {
-                            Navigator.pop(bottomSheetContext);
-                          }
-                          if (context.mounted) {
-                            CommonMessageBar.showError(
-                              context,
-                              feed == null
-                                  ? 'Yeni duyuru başarıyla yayınlandı.'
-                                  : 'Duyuru bilgileri güncellendi.',
-                            );
-                          }
-                        },
-                        height: 44,
-                        backgroundColor: AppColors.purpleColor,
-                        borderColor: AppColors.purpleBorderColor,
-                        borderWidth: 2,
-                        child: Text(
-                          feed == null ? 'Duyuruyu Yayınla' : 'Değişiklikleri Kaydet',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontFamily: 'Sora',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   void _showAddGalleryPhotoBottomSheet(BuildContext context) {
     final titleController = TextEditingController();
-    int selectedAssetIndex = 0;
-    final availableAssets = [
-      AppAssets.schoolImage1,
-      AppAssets.schoolImage2,
-      AppAssets.schoolImage3,
-      AppAssets.schoolImage4,
-      AppAssets.schoolImage5,
-    ];
+    File? pickedFile;
+    bool isUploading = false;
+    final picker = ImagePicker();
 
     showModalBottomSheet(
       context: context,
@@ -439,162 +251,281 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
       builder: (bottomSheetContext) {
         return StatefulBuilder(
           builder: (modalContext, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(bottomSheetContext).viewInsets.bottom,
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: const BoxDecoration(
-                  color: AppColors.scaffoldColor,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(24),
-                    topRight: Radius.circular(24),
-                  ),
-                  border: Border(
-                    top: BorderSide(color: AppColors.pinkBorderColor, width: 3),
-                  ),
+            Future<void> pickImage(ImageSource source) async {
+              try {
+                if (source == ImageSource.camera) {
+                  await Permission.camera.request();
+                } else {
+                  await Permission.photos.request();
+                }
+
+                final XFile? image = await picker.pickImage(
+                  source: source,
+                  imageQuality: 80,
+                  maxWidth: 1200,
+                );
+
+                if (image != null) {
+                  setModalState(() {
+                    pickedFile = File(image.path);
+                  });
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  CommonMessageBar.showError(
+                    context,
+                    'Görsel seçilirken hata oluştu: $e',
+                  );
+                }
+              }
+            }
+
+            final viewInsetsBottom = MediaQuery.of(bottomSheetContext).viewInsets.bottom;
+            final viewPaddingBottom = MediaQuery.of(bottomSheetContext).padding.bottom;
+            final extraBottomPadding = viewInsetsBottom > 0 ? (viewInsetsBottom + 16) : (viewPaddingBottom + 16);
+
+            return Container(
+              padding: EdgeInsets.fromLTRB(20, 20, 20, extraBottomPadding),
+              decoration: const BoxDecoration(
+                color: AppColors.scaffoldColor,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  topRight: Radius.circular(24),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Sınıf Galerisine Fotoğraf Ekle',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Sora',
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  CustomTextField(
+                    controller: titleController,
+                    hintText: 'Fotoğraf Başlığı (Örn: Fen Dersi Deneyi)',
+                    labelText: 'Açıklama / Başlık',
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Görsel Kaynağı Seçimi',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Sora',
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  if (pickedFile == null)
+                    Column(
                       children: [
-                        const Text(
-                          'Sınıf Galerisine Fotoğraf Ekle',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            fontFamily: 'Sora',
-                            color: Colors.black87,
+                        CustomButton(
+                          borderRadius: 16,
+                          borderColor: AppColors.activeBorderColor,
+                          borderWidth: 2,
+                          backgroundColor: AppColors.secondaryColor,
+                          boxShadow: const [
+                            BoxShadow(
+                              color: AppColors.activeBorderColor,
+                              offset: Offset(2, 2),
+                              blurRadius: 0,
+                            ),
+                          ],
+                          onPressButton: () => pickImage(ImageSource.camera),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.camera_alt_rounded, color: Colors.white, size: 18),
+                              SizedBox(width: 8),
+                              Text(
+                                'Kameradan Çek',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  fontFamily: 'Sora',
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.pop(bottomSheetContext),
+                        const SizedBox(height: 10),
+                        CustomButton(
+                          borderRadius: 16,
+                          borderColor: AppColors.activeBorderColor,
+                          borderWidth: 2,
+                          backgroundColor: AppColors.secondaryColor,
+                          boxShadow: const [
+                            BoxShadow(
+                              color: AppColors.activeBorderColor,
+                              offset: Offset(2, 2),
+                              blurRadius: 0,
+                            ),
+                          ],
+                          onPressButton: () => pickImage(ImageSource.gallery),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.photo_library_rounded, color: Colors.white, size: 18),
+                              SizedBox(width: 8),
+                              Text(
+                                'Galeriden Seç',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  fontFamily: 'Sora',
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    Stack(
+                      children: [
+                        Container(
+                          height: 160,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: AppColors.activeBorderColor,
+                              width: 2,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Image.file(
+                              pickedFile!,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: CircleAvatar(
+                            backgroundColor: Colors.black54,
+                            radius: 16,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 18),
+                              onPressed: () {
+                                setModalState(() {
+                                  pickedFile = null;
+                                });
+                              },
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    CustomTextField(
-                      controller: titleController,
-                      hintText: 'Fotoğraf Başlığı (Örn: Fen Dersi Deneyi)',
-                      labelText: 'Açıklama / Başlık',
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Görsel Seçimi',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Sora',
-                        color: Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 60,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: availableAssets.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (_, index) {
-                          final isSelected = selectedAssetIndex == index;
-                          return GestureDetector(
-                            onTap: () {
-                              setModalState(() {
-                                selectedAssetIndex = index;
-                              });
-                            },
-                            child: Container(
-                              width: 60,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.pinkColor
-                                      : Colors.transparent,
-                                  width: 2.5,
-                                ),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.asset(
-                                  availableAssets[index],
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    CustomButton(
-                      onPressButton: () async {
-                        final title = titleController.text.trim();
-                        if (title.isEmpty) {
-                          CommonMessageBar.showError(
-                            context,
-                            'Lütfen fotoğraf başlığı giriniz.',
-                          );
-                          return;
-                        }
 
-                        final user = FirebaseAuth.instance.currentUser;
-                        final teacher = context
-                            .read<TeacherProfileViewModel>()
-                            .state
-                            .teacher;
-                        final teacherName = teacher?.fullName.isNotEmpty == true
-                            ? teacher!.fullName
-                            : (user?.displayName ?? 'Öğretmen');
-                        final teacherBranch = teacher?.subject ?? teacher?.title ?? 'Ders Öğretmeni';
-                        final classId = context
-                                .read<ClassViewModel>()
-                                .state
-                                .selectedClassId ??
-                            '';
-
-                        if (user != null) {
-                          await context.read<ClassViewModel>().addGalleryItem(
-                                classId: classId,
-                                imageUrl: availableAssets[selectedAssetIndex],
-                                teacherUid: user.uid,
-                                teacherName: teacherName,
-                                teacherBranch: teacherBranch,
-                                caption: title,
+                  const SizedBox(height: 20),
+                  CustomButton(
+                    borderRadius: 16,
+                    borderColor: pickedFile != null
+                        ? AppColors.activeBorderColor
+                        : AppColors.borderColor,
+                    borderWidth: 2,
+                    backgroundColor: pickedFile != null
+                        ? AppColors.secondaryColor
+                        : Colors.grey[300],
+                    boxShadow: [
+                      BoxShadow(
+                        color: pickedFile != null
+                            ? AppColors.activeBorderColor
+                            : Colors.grey[400]!,
+                        offset: const Offset(3, 3),
+                        blurRadius: 0,
+                      ),
+                    ],
+                    isLoading: isUploading,
+                    onPressButton: (pickedFile == null || isUploading)
+                        ? null
+                        : () async {
+                            final title = titleController.text.trim();
+                            if (title.isEmpty) {
+                              CommonMessageBar.showError(
+                                context,
+                                'Lütfen fotoğraf başlığı giriniz.',
                               );
-                        }
+                              return;
+                            }
 
-                        if (bottomSheetContext.mounted) {
-                          Navigator.pop(bottomSheetContext);
-                        }
-                        if (context.mounted) {
-                          CommonMessageBar.showError(
-                            context,
-                            'Fotoğraf sınıf galerisine başarıyla eklendi.',
-                          );
-                        }
-                      },
-                      height: 44,
-                      backgroundColor: AppColors.pinkColor,
-                      borderColor: AppColors.pinkBorderColor,
-                      borderWidth: 2,
-                      child: const Text(
-                        'Fotoğrafı Yayınla',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Sora',
-                        ),
+                            final user = FirebaseAuth.instance.currentUser;
+                            if (user == null) return;
+
+                            final teacher = context
+                                .read<TeacherProfileViewModel>()
+                                .state
+                                .teacher;
+                            final teacherName =
+                                teacher?.fullName.isNotEmpty == true
+                                    ? teacher!.fullName
+                                    : (user.displayName ?? 'Öğretmen');
+                            final teacherBranch = teacher?.subject ??
+                                teacher?.title ??
+                                'Ders Öğretmeni';
+                            final classId = context
+                                    .read<ClassViewModel>()
+                                    .state
+                                    .selectedClassId ??
+                                '';
+
+                            setModalState(() => isUploading = true);
+
+                            final success = await context
+                                .read<ClassViewModel>()
+                                .uploadAndAddGalleryItem(
+                                  classId: classId,
+                                  imageFile: pickedFile!,
+                                  teacherUid: user.uid,
+                                  teacherName: teacherName,
+                                  teacherBranch: teacherBranch,
+                                  caption: title,
+                                );
+
+                            if (bottomSheetContext.mounted) {
+                              setModalState(() => isUploading = false);
+                              Navigator.pop(bottomSheetContext);
+                            }
+                            if (context.mounted) {
+                              if (success) {
+                                CommonMessageBar.showError(
+                                  context,
+                                  'Fotoğraf Firebase Storage\'a başarıyla yüklendi.',
+                                );
+                              } else {
+                                CommonMessageBar.showError(
+                                  context,
+                                  'Fotoğraf yüklenirken hata oluştu.',
+                                );
+                              }
+                            }
+                          },
+                    child: Text(
+                      'Fotoğrafı Yükle ve Yayınla',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Sora',
+                        color: pickedFile != null ? Colors.white : Colors.grey[600],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           },
@@ -811,7 +742,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                           vertical: 4,
                           horizontal: 10,
                           onPressButton: () =>
-                              _showEditFeedBottomSheet(context, null),
+                              context.pushNamed('teacher_create_announcement'),
                           child: const Text(
                             '+ Yeni Duyuru',
                             style: TextStyle(
@@ -980,7 +911,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                   ),
                 ),
                 Text(
-                  '${photos.length} Fotoğraf Yüklendi',
+                  '${photos.length} Gönderi Paylaşıldı',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -1024,103 +955,31 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
           _buildEmptyStateCard('Bu sınıf için henüz fotoğraf yüklenmedi.')
         else
           SizedBox(
-            height: 180,
+            height: 380,
             child: ListView.separated(
               clipBehavior: Clip.none,
-              padding: const EdgeInsets.only(bottom: 8, right: 8, left: 2, top: 2),
               scrollDirection: Axis.horizontal,
               itemCount: photos.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
               itemBuilder: (context, index) {
                 final item = photos[index];
-                return Container(
-                  width: 170,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.pinkBorderColor,
-                      width: 3,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: AppColors.pinkBorderColor,
-                        offset: Offset(3, 3),
-                        blurRadius: 0,
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: item.imageUrl.startsWith('http')
-                              ? Image.network(item.imageUrl, fit: BoxFit.cover)
-                              : Image.asset(
-                                  item.imageUrl.isNotEmpty
-                                      ? item.imageUrl
-                                      : AppAssets.schoolImage1,
-                                  fit: BoxFit.cover,
-                                ),
-                        ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          child: ClipRect(
-                            child: BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.white.withAlpha(140),
-                                      Colors.white.withAlpha(240),
-                                    ],
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      item.caption ?? 'Sınıf Fotoğrafı',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                        fontFamily: 'Sora',
-                                        color: Colors.black,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.teacherName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w700,
-                                        fontFamily: 'Sora',
-                                        color: Colors.grey[800],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                return SizedBox(
+                  width: 320,
+                  child: InstagramGalleryPostCard(
+                    item: item,
+                    onDelete: () async {
+                      final classId = context.read<ClassViewModel>().state.selectedClassId;
+                      if (classId != null && classId.isNotEmpty) {
+                        await context.read<ClassViewModel>().deleteGalleryItem(
+                              classId: classId,
+                              itemId: item.id,
+                            );
+                        if (!mounted) return;
+                        if (context.mounted) {
+                          CommonMessageBar.showError(context, 'Fotoğraf silindi.');
+                        }
+                      }
+                    },
                   ),
                 );
               },
@@ -1421,32 +1280,81 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                   color: AppColors.purpleColor,
                 ),
               ),
-              CustomButton(
-                minimumSize: const Size(0, 30),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                borderRadius: 20,
-                borderColor: AppColors.purpleBorderColor,
-                borderWidth: 2,
-                backgroundColor: AppColors.purpleColor,
-                boxShadow: const [
-                  BoxShadow(
-                    color: AppColors.purpleBorderColor,
-                    offset: Offset(2, 2),
-                    blurRadius: 0,
+              Row(
+                children: [
+                  CustomButton(
+                    minimumSize: const Size(0, 30),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    borderRadius: 16,
+                    borderColor: AppColors.turkishBorderColor,
+                    borderWidth: 2,
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.turkishColor,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.turkishBorderColor,
+                        offset: Offset(2, 2),
+                        blurRadius: 0,
+                      ),
+                    ],
+                    vertical: 2,
+                    horizontal: 8,
+                    onPressButton: () async {
+                      final classId = context.read<ClassViewModel>().state.selectedClassId;
+                      if (classId != null && classId.isNotEmpty) {
+                        final success = await context.read<ClassViewModel>().deleteFeed(
+                          classId: classId,
+                          feedId: feed.id,
+                        );
+                        if (!mounted) return;
+                        if (success) {
+                          CommonMessageBar.showError(context, 'Duyuru kaldırıldı.');
+                        } else {
+                          CommonMessageBar.showError(context, 'Duyuru kaldırılırken hata oluştu.');
+                        }
+                      }
+                    },
+                    child: const Text(
+                      'Duyuruyu Kaldır',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Sora',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  CustomButton(
+                    minimumSize: const Size(0, 30),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    borderRadius: 16,
+                    borderColor: AppColors.purpleBorderColor,
+                    borderWidth: 2,
+                    backgroundColor: AppColors.purpleColor,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.purpleBorderColor,
+                        offset: Offset(2, 2),
+                        blurRadius: 0,
+                      ),
+                    ],
+                    vertical: 2,
+                    horizontal: 8,
+                    onPressButton: () => context.pushNamed(
+                      'teacher_create_announcement',
+                      extra: feed,
+                    ),
+                    child: const Text(
+                      'İncele / Düzenle',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.white,
+                        fontFamily: 'Sora',
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ],
-                vertical: 2,
-                horizontal: 12,
-                onPressButton: () => _showEditFeedBottomSheet(context, feed),
-                child: const Text(
-                  'İncele / Düzenle',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white,
-                    fontFamily: 'Sora',
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
               ),
             ],
           ),

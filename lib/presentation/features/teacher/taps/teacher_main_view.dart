@@ -22,25 +22,18 @@ class TeacherMainView extends StatefulWidget {
 class _TeacherMainViewState extends State<TeacherMainView> {
   static const _teacherPosts = [
     (
-      title: 'Yoklama Alma Zamanı',
+      title: 'Ders ve Yoklama Takibi',
       description:
-          '2-B Matematik dersiniz şu an devam ediyor. Hızlı yoklama alabilirsiniz.',
-      image: AppAssets.mockExamImage,
-      buttonLabel: 'Yoklama Al',
+          'Sınıflarınızın bugünkü ders programını ve öğrencilerin devam durumunu takip edebilirsiniz.',
+      image: AppAssets.clockImage,
+      buttonLabel: 'Ders Programı',
     ),
     (
-      title: 'Müze Gezisi İzin Belgeleri',
+      title: 'Sınıf Duyuruları ve Paylaşımlar',
       description:
-          '4-A sınıfı cuma günkü gezinin izin belgelerini tamamlamayı unutmayın.',
-      image: AppAssets.mockMuseumImage,
-      buttonLabel: 'Duyuruları Gör',
-    ),
-    (
-      title: 'Haftalık Veli Görüşmeleri',
-      description:
-          'Salı ve Perşembe saat 14:30 - 15:30 arası veli randevuları aktiftir.',
-      image: AppAssets.mockWeekMeetImage,
-      buttonLabel: 'Görüşme Saatleri',
+          'Velilerinizle sınav sonuçlarını, etkinlikleri ve önemli tarihleri hızlıca paylaşabilirsiniz.',
+      image: AppAssets.megaphoneImage,
+      buttonLabel: 'Duyuru Oluştur',
     ),
   ];
 

@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/presentation/widgets/splash/usage_access_dialog.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class SplashView extends StatefulWidget {
   const SplashView({super.key});
@@ -122,8 +123,20 @@ class _SplashViewState extends State<SplashView> with WidgetsBindingObserver {
     _transitionTimer?.cancel();
   }
 
+  Future<void> _requestAppPermissions() async {
+    try {
+      await [
+        Permission.camera,
+        Permission.photos,
+        Permission.storage,
+      ].request();
+    } catch (_) {}
+  }
+
   Future<void> _navigateBySession({required Duration delay}) async {
     if (_hasNavigated) return;
+
+    await _requestAppPermissions();
 
     final user = await FirebaseAuth.instance.authStateChanges().first;
     if (!mounted || _hasNavigated) return;

@@ -1,7 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lala/core/models/class_feed_model.dart';
 import 'package:lala/presentation/features/parent/parent_home_view.dart';
 import 'package:lala/presentation/features/teacher/teacher_home_view.dart';
+import 'package:lala/presentation/features/teacher/views/teacher_create_announcement_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_edit_schedule_view.dart';
 import 'package:lala/presentation/views/chose_account_type_view.dart';
 import 'package:lala/presentation/views/login/parent_login_view.dart';
@@ -87,6 +89,13 @@ class AppRouter {
         path: '/teacher_edit_schedule_view',
         name: 'teacher_edit_schedule_view',
         builder: (context, state) => const TeacherEditScheduleView(),
+      ),
+      GoRoute(
+        path: '/teacher_create_announcement',
+        name: 'teacher_create_announcement',
+        builder: (context, state) => TeacherCreateAnnouncementView(
+          existingFeed: state.extra as ClassFeedModel?,
+        ),
       ),
     ],
   );

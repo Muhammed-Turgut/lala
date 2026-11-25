@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:lala/core/errors/app_error.dart';
 import 'package:lala/core/errors/app_exception.dart';
 import 'package:lala/core/models/class_feed_model.dart';
@@ -50,6 +53,25 @@ abstract interface class ClassRepository {
     required String classId,
     required String itemId,
   });
+  Future<String> uploadGalleryImage({
+    required String classId,
+    required File imageFile,
+  });
+  Future<void> toggleGalleryItemLike({
+    required String classId,
+    required String itemId,
+    required String userUid,
+    required bool isLiked,
+  });
+  Future<void> addGalleryComment({
+    required String classId,
+    required String itemId,
+    required GalleryCommentModel comment,
+  });
+  Stream<List<GalleryCommentModel>> streamGalleryComments({
+    required String classId,
+    required String itemId,
+  });
 
   Future<ClassModel?> getClass({required String classId});
   Future<ClassModel?> getClassByInviteCode(String inviteCode);
@@ -70,12 +92,14 @@ abstract interface class ClassRepository {
 }
 
 class FirebaseClassRepository implements ClassRepository {
-  static const _requestTimeout = Duration(seconds: 15);
+  static const _requestTimeout = Duration(seconds: 25);
 
-  FirebaseClassRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+  FirebaseClassRepository({FirebaseFirestore? firestore, FirebaseStorage? storage})
+      : _firestore = firestore ?? FirebaseFirestore.instance,
+        _storage = storage ?? FirebaseStorage.instance;
 
   final FirebaseFirestore _firestore;
+  final FirebaseStorage _storage;
 
   CollectionReference<Map<String, dynamic>> _homeworksRef(String classId) =>
       _firestore.collection('classes').doc(classId).collection('homeworks');
@@ -85,6 +109,9 @@ class FirebaseClassRepository implements ClassRepository {
 
   CollectionReference<Map<String, dynamic>> _galleryRef(String classId) =>
       _firestore.collection('classes').doc(classId).collection('gallery');
+
+  CollectionReference<Map<String, dynamic>> _commentsRef(String classId, String itemId) =>
+      _galleryRef(classId).doc(itemId).collection('comments');
 
   CollectionReference<Map<String, dynamic>> _studentsRef(String classId) =>
       _firestore.collection('classes').doc(classId).collection('students');
@@ -155,6 +182,96 @@ class FirebaseClassRepository implements ClassRepository {
     } on TimeoutException {
       throw const AppException(AppError.requestTimeout);
     }
+  }
+
+  @override
+  Future<String> uploadGalleryImage({
+    required String classId,
+    required File imageFile,
+  }) async {
+    try {
+      final effectiveClassId = classId.isNotEmpty ? classId : 'general';
+      final fileName = '${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final ref = _storage.ref().child('classes/$effectiveClassId/gallery/$fileName');
+      final uploadTask = await ref.putFile(imageFile).timeout(const Duration(seconds: 60));
+      final downloadUrl = await uploadTask.ref.getDownloadURL();
+      return downloadUrl;
+    } on FirebaseException catch (e) {
+      debugPrint('FirebaseStorage upload error: ${e.code} - ${e.message}');
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    } catch (e) {
+      debugPrint('uploadGalleryImage generic error: $e');
+      throw const AppException(AppError.unknown);
+    }
+  }
+
+  @override
+  Future<void> toggleGalleryItemLike({
+    required String classId,
+    required String itemId,
+    required String userUid,
+    required bool isLiked,
+  }) async {
+    try {
+      final docRef = _galleryRef(classId).doc(itemId);
+      if (isLiked) {
+        await docRef.update({
+          'likeUids': FieldValue.arrayUnion([userUid]),
+        }).timeout(_requestTimeout);
+      } else {
+        await docRef.update({
+          'likeUids': FieldValue.arrayRemove([userUid]),
+        }).timeout(_requestTimeout);
+      }
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<void> addGalleryComment({
+    required String classId,
+    required String itemId,
+    required GalleryCommentModel comment,
+  }) async {
+    try {
+      final docRef = _commentsRef(classId, itemId).doc();
+      final saved = GalleryCommentModel(
+        id: docRef.id,
+        authorName: comment.authorName,
+        content: comment.content,
+        createdAt: comment.createdAt,
+      );
+      await docRef.set(saved.toMap()).timeout(_requestTimeout);
+
+      await _galleryRef(classId).doc(itemId).update({
+        'commentCount': FieldValue.increment(1),
+      }).timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Stream<List<GalleryCommentModel>> streamGalleryComments({
+    required String classId,
+    required String itemId,
+  }) {
+    return _commentsRef(classId, itemId)
+        .snapshots()
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => GalleryCommentModel.fromMap(doc.data(), doc.id))
+              .toList();
+          list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+          return list;
+        });
   }
 
   @override

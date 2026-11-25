@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:lala/core/models/class_feed_model.dart';
 import 'package:lala/core/models/class_gallery_item_model.dart';
 import 'package:lala/core/models/class_homework_model.dart';
@@ -136,6 +137,53 @@ class ClassService {
     required String itemId,
   }) {
     return _repository.deleteGalleryItem(classId: classId, itemId: itemId);
+  }
+
+  Future<String> uploadGalleryImage({
+    required String classId,
+    required File imageFile,
+  }) {
+    return _repository.uploadGalleryImage(classId: classId, imageFile: imageFile);
+  }
+
+  Future<void> toggleGalleryItemLike({
+    required String classId,
+    required String itemId,
+    required String userUid,
+    required bool isLiked,
+  }) {
+    return _repository.toggleGalleryItemLike(
+      classId: classId,
+      itemId: itemId,
+      userUid: userUid,
+      isLiked: isLiked,
+    );
+  }
+
+  Future<void> addGalleryComment({
+    required String classId,
+    required String itemId,
+    required String authorName,
+    required String content,
+  }) {
+    final comment = GalleryCommentModel(
+      id: '',
+      authorName: authorName.trim(),
+      content: content.trim(),
+      createdAt: DateTime.now(),
+    );
+    return _repository.addGalleryComment(
+      classId: classId,
+      itemId: itemId,
+      comment: comment,
+    );
+  }
+
+  Stream<List<GalleryCommentModel>> streamGalleryComments({
+    required String classId,
+    required String itemId,
+  }) {
+    return _repository.streamGalleryComments(classId: classId, itemId: itemId);
   }
 
   Future<ClassModel?> getClass(String classId) {

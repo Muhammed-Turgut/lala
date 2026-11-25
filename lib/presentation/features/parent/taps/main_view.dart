@@ -19,28 +19,18 @@ class ParentMainView extends StatefulWidget {
 class _ParentMainViewState extends State<ParentMainView> {
   static const _posts = [
     (
-      title: 'Müze Gezisi',
+      title: 'Günün Ders Programı',
       description:
-          'Değerli velilerimiz, 26 Kasımda müze gezisi yapacağız. '
-          'Katılmak isteyen öğrenciler buradan bildirebilir.',
-      image: AppAssets.mockMuseumImage,
-      buttonLabel: 'Katılım Bildir',
+          'Çocuğunuzun bugünkü ders saatlerini ve işlenen ders içeriklerini takip edebilirsiniz.',
+      image: AppAssets.clockImage,
+      buttonLabel: 'Programı İncele',
     ),
     (
-      title: 'Veli Toplantısı',
+      title: 'Sınıf Duyuruları & Ödevler',
       description:
-          '27 Kasım Perşembe günü sınıfımızda veli toplantısı yapılacaktır. '
-          'Katılımınızı bekliyoruz.',
-      image: AppAssets.mockWeekMeetImage,
-      buttonLabel: 'Detayları Gör',
-    ),
-    (
-      title: 'Sınav Hatırlatması',
-      description:
-          'Önümüzdeki hafta yapılacak sınavların tarih ve konu bilgilerini '
-          'buradan inceleyebilirsiniz.',
-      image: AppAssets.mockExamImage,
-      buttonLabel: 'Sınav Programı',
+          'Öğretmeninizin paylaştığı duyuruları, ödevleri ve sınıf fotoğraflarını anında görüntüleyebilirsiniz.',
+      image: AppAssets.megaphoneImage,
+      buttonLabel: 'Duyuruları Gör',
     ),
   ];
 

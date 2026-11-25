@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lala/core/models/class_feed_model.dart';
 import 'package:lala/core/models/class_gallery_item_model.dart';
@@ -151,6 +152,33 @@ class MockClassRepository implements ClassRepository {
     _gallery.removeWhere((g) => g.id == itemId);
     _galleryStreamController.add(List.from(_gallery));
   }
+
+  @override
+  Future<String> uploadGalleryImage({
+    required String classId,
+    required File imageFile,
+  }) async => 'https://mock.storage.com/image.jpg';
+
+  @override
+  Future<void> toggleGalleryItemLike({
+    required String classId,
+    required String itemId,
+    required String userUid,
+    required bool isLiked,
+  }) async {}
+
+  @override
+  Future<void> addGalleryComment({
+    required String classId,
+    required String itemId,
+    required GalleryCommentModel comment,
+  }) async {}
+
+  @override
+  Stream<List<GalleryCommentModel>> streamGalleryComments({
+    required String classId,
+    required String itemId,
+  }) => Stream.value(const []);
 
   @override
   Future<ClassModel?> getClassByInviteCode(String inviteCode) async => null;

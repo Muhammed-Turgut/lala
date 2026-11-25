@@ -7,6 +7,8 @@ class ClassFeedModel {
     required this.teacherBranch,
     required this.date,
     this.attachmentImage,
+    this.category,
+    this.eventDate,
     this.commentCount = 0,
     this.classId,
     this.teacherUid,
@@ -20,6 +22,8 @@ class ClassFeedModel {
   final String teacherBranch;
   final String date;
   final String? attachmentImage;
+  final String? category;
+  final String? eventDate;
   final int commentCount;
   final String? classId;
   final String? teacherUid;
@@ -33,6 +37,8 @@ class ClassFeedModel {
     String? teacherBranch,
     String? date,
     String? attachmentImage,
+    String? category,
+    String? eventDate,
     int? commentCount,
     String? classId,
     String? teacherUid,
@@ -46,6 +52,8 @@ class ClassFeedModel {
       teacherBranch: teacherBranch ?? this.teacherBranch,
       date: date ?? this.date,
       attachmentImage: attachmentImage ?? this.attachmentImage,
+      category: category ?? this.category,
+      eventDate: eventDate ?? this.eventDate,
       commentCount: commentCount ?? this.commentCount,
       classId: classId ?? this.classId,
       teacherUid: teacherUid ?? this.teacherUid,
@@ -62,6 +70,8 @@ class ClassFeedModel {
       'teacherBranch': teacherBranch,
       'date': date,
       'attachmentImage': attachmentImage,
+      'category': category,
+      'eventDate': eventDate,
       'commentCount': commentCount,
       if (classId != null) 'classId': classId,
       if (teacherUid != null) 'teacherUid': teacherUid,
@@ -78,6 +88,8 @@ class ClassFeedModel {
       teacherBranch: map['teacherBranch'] as String? ?? '',
       date: map['date'] as String? ?? '',
       attachmentImage: map['attachmentImage'] as String?,
+      category: map['category'] as String?,
+      eventDate: map['eventDate'] as String?,
       commentCount: (map['commentCount'] as num?)?.toInt() ?? 0,
       classId: map['classId'] as String?,
       teacherUid: map['teacherUid'] as String?,

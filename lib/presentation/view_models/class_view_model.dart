@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'package:lala/core/errors/app_error.dart';
 import 'package:lala/core/models/class_feed_model.dart';
@@ -257,6 +258,75 @@ class ClassViewModel extends BaseViewModel<ClassState> {
       return true;
     });
     return result ?? false;
+  }
+
+  Future<bool> uploadAndAddGalleryItem({
+    required String classId,
+    required File imageFile,
+    required String teacherUid,
+    required String teacherName,
+    String? teacherBranch,
+    String? caption,
+  }) async {
+    final result = await executeWithErrorHandling<bool>(() async {
+      final downloadUrl = await _service.uploadGalleryImage(
+        classId: classId,
+        imageFile: imageFile,
+      );
+      await _service.addGalleryItem(
+        classId: classId,
+        imageUrl: downloadUrl,
+        teacherUid: teacherUid,
+        teacherName: teacherName,
+        teacherBranch: teacherBranch,
+        caption: caption,
+      );
+      return true;
+    });
+    return result ?? false;
+  }
+
+  Future<bool> toggleGalleryItemLike({
+    required String classId,
+    required String itemId,
+    required String userUid,
+    required bool isLiked,
+  }) async {
+    final result = await executeWithErrorHandling<bool>(() async {
+      await _service.toggleGalleryItemLike(
+        classId: classId,
+        itemId: itemId,
+        userUid: userUid,
+        isLiked: isLiked,
+      );
+      return true;
+    });
+    return result ?? false;
+  }
+
+  Future<bool> addGalleryComment({
+    required String classId,
+    required String itemId,
+    required String authorName,
+    required String content,
+  }) async {
+    final result = await executeWithErrorHandling<bool>(() async {
+      await _service.addGalleryComment(
+        classId: classId,
+        itemId: itemId,
+        authorName: authorName,
+        content: content,
+      );
+      return true;
+    });
+    return result ?? false;
+  }
+
+  Stream<List<GalleryCommentModel>> streamGalleryComments({
+    required String classId,
+    required String itemId,
+  }) {
+    return _service.streamGalleryComments(classId: classId, itemId: itemId);
   }
 
   String _generateInviteCode(String grade, String name) {

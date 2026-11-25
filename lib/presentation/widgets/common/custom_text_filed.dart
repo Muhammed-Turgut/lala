@@ -153,17 +153,31 @@ class _CustomTextFieldState extends State<CustomTextField> {
                   inputFormatters: widget.inputFormatters,
                   cursorColor: effectiveActiveColor,
                   style: const TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
+                    color: Colors.black87,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    fontFamily: 'Sora',
                   ),
                   decoration: InputDecoration(
                     hintText: widget.hintText,
                     labelText: widget.labelText,
-                    hintStyle: const TextStyle(
-                      color: Colors.black,
+                    labelStyle: TextStyle(
+                      fontFamily: 'Sora',
                       fontWeight: FontWeight.w600,
-                      fontSize: 16,
+                      fontSize: 14,
+                      color: Colors.grey[700],
+                    ),
+                    floatingLabelStyle: TextStyle(
+                      fontFamily: 'Sora',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      color: hasError ? errorColor : effectiveActiveColor,
+                    ),
+                    hintStyle: TextStyle(
+                      fontFamily: 'Sora',
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                      color: Colors.grey[400],
                     ),
                     prefixIcon: widget.prefixIcon,
                     suffixIcon: widget.suffixIcon,
@@ -171,7 +185,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                     fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
-                      vertical: 18,
+                      vertical: 16,
                     ),
                     enabledBorder: _border(effectiveBorderColor),
                     focusedBorder: _border(
@@ -202,6 +216,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                           color: Color(0xFFB3261E),
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
+                          fontFamily: 'Sora',
                           height: 1.3,
                         ),
                       ),
