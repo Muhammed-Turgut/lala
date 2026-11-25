@@ -66,6 +66,7 @@ class AppAssets {
   static const String profileIcon = "assets/icons/profile_icon.svg";
   static const String notificationIcon = "assets/icons/notification_icon.svg";
   static const String defaultUserIcon = "assets/icons/default_user_icon.svg";
+  static const String editIcon = "assets/icons/edit_icon.svg";
   static const String searchIcon = "assets/icons/search_icon.svg";
   static const String nightIcon = "assets/icons/night_icon.svg";
   static const String reminderBellIcon = "assets/icons/reminder_bell_icon.svg";

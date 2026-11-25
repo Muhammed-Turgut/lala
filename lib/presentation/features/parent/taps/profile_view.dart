@@ -10,6 +10,7 @@ import 'package:lala/data/services/parent_auth_service.dart';
 import 'package:lala/data/services/teacher_auth_service.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
+import 'package:lala/presentation/widgets/common/custom_edit_icon_button.dart';
 import 'package:lala/presentation/widgets/common/custom_switch.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
 import 'package:lala/presentation/widgets/common/delete_account_dialog.dart';
@@ -298,14 +299,22 @@ class _ParentProfileViewState extends State<ParentProfileView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Profil',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  fontFamily: 'Sora',
-                  color: Colors.black87,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Profil',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Sora',
+                      color: Colors.black87,
+                    ),
+                  ),
+                  CustomEditIconButton(
+                    onTap: () => context.push('/parent_edit_profile'),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
 
@@ -335,6 +344,8 @@ class _ParentProfileViewState extends State<ParentProfileView> {
   }
 
   Widget _buildParentHeaderCard(User? user) {
+    final photoUrl = user?.photoURL;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -351,15 +362,51 @@ class _ParentProfileViewState extends State<ParentProfileView> {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 30,
-            backgroundColor: AppColors.secondaryColor.withValues(alpha: 0.15),
-            child: Image.asset(
-              AppAssets.parentModeImage,
-              width: 36,
-              fit: BoxFit.contain,
+          if (photoUrl != null && photoUrl.isNotEmpty)
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.secondaryColor, width: 2.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.activeBorderColor,
+                    offset: Offset(2, 2),
+                    blurRadius: 0,
+                  ),
+                ],
+                image: DecorationImage(
+                  image: NetworkImage(photoUrl),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            )
+          else
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: AppColors.inactiveBorder,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.secondaryColor, width: 2.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.secondaryColor,
+                    offset: Offset(2, 2),
+                    blurRadius: 0,
+                  ),
+                ],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(10.0),
+                child: SvgPicture.asset(
+                  AppAssets.defaultUserIcon,
+                  width: 32,
+                  height: 32,
+                ),
+              ),
             ),
-          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
