@@ -407,6 +407,10 @@ class ClassViewModel extends BaseViewModel<ClassState> {
     return result ?? const [];
   }
 
+  Stream<List<StudentModel>> streamStudentsForClass(String classId) {
+    return _service.streamStudentsForClass(classId);
+  }
+
   Future<ClassModel?> getClassByInviteCode(String inviteCode) async {
     return executeWithErrorHandling<ClassModel?>(
       () => _service.getClassByInviteCode(inviteCode),
