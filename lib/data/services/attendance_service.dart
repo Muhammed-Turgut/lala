@@ -37,4 +37,10 @@ class AttendanceService {
   ) {
     return _repository.getStudentAttendance(studentId: studentId);
   }
+
+  Stream<List<AttendanceRecordModel>> streamStudentAttendanceHistory(
+    String studentId,
+  ) {
+    return _repository.streamStudentAttendance(studentId: studentId);
+  }
 }

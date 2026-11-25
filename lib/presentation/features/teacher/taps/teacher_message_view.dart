@@ -1,12 +1,16 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/chat_item_model.dart';
 import 'package:lala/presentation/features/parent/taps/chat_detail_view.dart';
-import 'package:lala/presentation/widgets/common/common_message_bar.dart';
+import 'package:lala/presentation/view_models/chat_view_model.dart';
+import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
+import 'package:provider/provider.dart';
 
 class TeacherMessageView extends StatefulWidget {
   const TeacherMessageView({super.key});
@@ -20,52 +24,18 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
-  static const List<ChatItemModel> _chats = [
-    ChatItemModel(
-      id: 'tc1',
-      studentIndex: 0,
-      title: 'Ayşe Yılmaz (Zeynep Velisi)',
-      subtitle: '4-A Sınıfı Velisi',
-      lastMessage: 'Hocam, ödev konusunu anlayamadık tekrar eder misiniz?',
-      time: '14:32',
-      category: ChatCategory.teachers,
-      unreadCount: 2,
-      isOnline: true,
-    ),
-    ChatItemModel(
-      id: 'tc2',
-      studentIndex: 0,
-      title: '4-A Sınıfı Veli Grubu',
-      subtitle: '24 Üye · Canan Arslan',
-      lastMessage: 'Cuma günkü müze gezimizin duyurusunu okuyabilirsiniz.',
-      time: '11:15',
-      category: ChatCategory.groups,
-      unreadCount: 0,
-      isOnline: true,
-    ),
-    ChatItemModel(
-      id: 'tc3',
-      studentIndex: 1,
-      title: 'Mehmet Demir (Ahmet Velisi)',
-      subtitle: '2-B Sınıfı Velisi',
-      lastMessage: 'Görüşme saatiniz ne zamandı hocam?',
-      time: 'Dün',
-      category: ChatCategory.teachers,
-      unreadCount: 0,
-      isOnline: false,
-    ),
-    ChatItemModel(
-      id: 'tc4',
-      studentIndex: 0,
-      title: 'Atatürk İlkokulu Müdürü',
-      subtitle: 'Okul Yönetimi Duyurusu',
-      lastMessage: 'Sayın öğretmenlerimiz, kurul toplantımız yarın saat 15:30dadır.',
-      time: '20 Kas',
-      category: ChatCategory.announcements,
-      unreadCount: 1,
-      isOnline: false,
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        context.read<ChatViewModel>().listenToUserChats(user.uid);
+        context.read<ClassViewModel>().loadTeacherClasses(user.uid);
+        context.read<TeacherProfileViewModel>().listenToProfile(user.uid);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -73,8 +43,8 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
     super.dispose();
   }
 
-  List<ChatItemModel> get _filteredChats {
-    return _chats.where((chat) {
+  List<ChatItemModel> _filteredChats(List<ChatItemModel> chats) {
+    return chats.where((chat) {
       final matchesCategory = _selectedCategory == ChatCategory.all ||
           chat.category == _selectedCategory;
       final matchesSearch = _searchQuery.isEmpty ||
@@ -87,15 +57,163 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
   }
 
   void _showStartChatBottomSheet(BuildContext context) {
-    CommonMessageBar.showError(
-      context,
-      'Yeni mesaj başlatmak için veli rehberi açılıyor...',
+    final classVm = context.read<ClassViewModel>();
+    final teacherVm = context.read<TeacherProfileViewModel>();
+    final user = FirebaseAuth.instance.currentUser;
+
+    final classes = classVm.state.classes;
+    final teacherName = teacherVm.state.displayName;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (bottomSheetContext) {
+        return Container(
+          height: MediaQuery.of(bottomSheetContext).size.height * 0.65,
+          padding: const EdgeInsets.all(20),
+          decoration: const BoxDecoration(
+            color: AppColors.scaffoldColor,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Yeni Mesaj Başlat (Veli Rehberi)',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Sora',
+                      color: Colors.black87,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(bottomSheetContext),
+                    child: SvgPicture.asset(
+                      AppAssets.cancelIcon,
+                      width: 28,
+                      height: 28,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              if (classes.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.borderColor, width: 2),
+                  ),
+                  child: const Center(
+                    child: Text(
+                      'Sorumlu olduğunuz sınıflarda kayıtlı veli bulunamadı.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey,
+                        fontFamily: 'Sora',
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: classes.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final cls = classes[index];
+                      return Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.borderColor, width: 2),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  cls.name,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    fontFamily: 'Sora',
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                CustomButton(
+                                  minimumSize: const Size(0, 30),
+                                  borderRadius: 12,
+                                  borderColor: AppColors.purpleBorderColor,
+                                  borderWidth: 1.5,
+                                  backgroundColor: AppColors.purpleColor,
+                                  onPressButton: () async {
+                                    if (user == null) return;
+                                    Navigator.pop(bottomSheetContext);
+                                    final chat = await context
+                                        .read<ChatViewModel>()
+                                        .createOrGetIndividualChat(
+                                          teacherUid: user.uid,
+                                          teacherName: teacherName,
+                                          parentUid: 'parent_${cls.id}',
+                                          parentName: 'Veli Temsilcisi',
+                                          studentName: 'Öğrenci',
+                                          className: cls.name,
+                                        );
+
+                                    if (chat != null && context.mounted) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              ChatDetailView(chatItem: chat),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  child: const Text(
+                                    'Veli İle Sohbet Et',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Sora',
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _filteredChats;
+    final chatVm = context.watch<ChatViewModel>();
+    final filtered = _filteredChats(chatVm.state.chats);
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
@@ -152,14 +270,14 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
               ),
               const SizedBox(height: 14),
 
-              // Arama Barı (CustomTextField)
+              // Arama Barı (CustomTextField - Mor Tema & İkon)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: CustomTextField(
                   controller: _searchController,
                   hintText: 'Veli veya mesaj ara...',
-                  activeBorderColor: AppColors.activeBorderColor,
-                  borderColor: AppColors.borderColor,
+                  activeBorderColor: AppColors.purpleBorderColor,
+                  borderColor: AppColors.purpleBorderColor,
                   prefixIcon: Padding(
                     padding: const EdgeInsets.all(12.0),
                     child: SvgPicture.asset(
@@ -167,7 +285,7 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
                       width: 20,
                       height: 20,
                       colorFilter: const ColorFilter.mode(
-                        AppColors.borderColor,
+                        AppColors.purpleColor,
                         BlendMode.srcIn,
                       ),
                     ),
@@ -205,24 +323,35 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (filtered.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.borderColor, width: 2),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            'Aramanız veya seçtiğiniz kategoriye ait mesaj bulunamadı.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'Sora',
-                              color: Colors.grey,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24.0),
+                        child: Column(
+                          children: [
+                            Image.asset(
+                              AppAssets.noMessageImage,
+                              width: 190,
+                              height: 190,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 64,
+                                color: Colors.grey,
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Henüz mesajlaşmanız bulunmuyor. Üstteki "+ Yeni Mesaj" butonuna tıklayarak sınıflarınızdaki velilerle iletişim başlatabilirsiniz.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'Sora',
+                                color: Colors.grey,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
                         ),
                       )
                     else
@@ -288,6 +417,13 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
   Widget _buildChatItem(ChatItemModel chat) {
     return GestureDetector(
       onTap: () {
+        final user = FirebaseAuth.instance.currentUser;
+        if (user != null) {
+          context.read<ChatViewModel>().markChatAsRead(
+                chatId: chat.id,
+                userUid: user.uid,
+              );
+        }
         Navigator.push(
           context,
           MaterialPageRoute(

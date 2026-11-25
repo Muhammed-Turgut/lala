@@ -3,17 +3,23 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:lala/core/route/app_router.dart';
+import 'package:lala/data/repositories/attendance_repository.dart';
+import 'package:lala/data/repositories/chat_repository.dart';
 import 'package:lala/data/repositories/class_repository.dart';
 import 'package:lala/data/repositories/parent_auth_repository.dart';
 import 'package:lala/data/repositories/profile_repository.dart';
 import 'package:lala/data/repositories/schedule_repository.dart';
 import 'package:lala/data/repositories/teacher_auth_repository.dart';
+import 'package:lala/data/services/attendance_service.dart';
+import 'package:lala/data/services/chat_service.dart';
 import 'package:lala/data/services/class_service.dart';
 import 'package:lala/data/services/parent_auth_service.dart';
 import 'package:lala/data/services/profile_service.dart';
 import 'package:lala/data/services/schedule_service.dart';
 import 'package:lala/data/services/teacher_auth_service.dart';
 import 'package:lala/firebase_options.dart';
+import 'package:lala/presentation/view_models/attendance_view_model.dart';
+import 'package:lala/presentation/view_models/chat_view_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
 import 'package:lala/presentation/view_models/parnet_auth_view_model.dart';
 import 'package:lala/presentation/view_models/schedule_view_model.dart';
@@ -110,6 +116,36 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<ClassViewModel>(
           create: (context) =>
               ClassViewModel(context.read<ClassService>()),
+        ),
+
+        // Attendance
+        Provider<AttendanceRepository>(
+          create: (_) => FirebaseAttendanceRepository(
+            firestore: FirebaseFirestore.instance,
+          ),
+        ),
+        Provider<AttendanceService>(
+          create: (context) =>
+              AttendanceService(context.read<AttendanceRepository>()),
+        ),
+        ChangeNotifierProvider<AttendanceViewModel>(
+          create: (context) =>
+              AttendanceViewModel(context.read<AttendanceService>()),
+        ),
+
+        // Chat
+        Provider<ChatRepository>(
+          create: (_) => FirebaseChatRepository(
+            firestore: FirebaseFirestore.instance,
+          ),
+        ),
+        Provider<ChatService>(
+          create: (context) =>
+              ChatService(context.read<ChatRepository>()),
+        ),
+        ChangeNotifierProvider<ChatViewModel>(
+          create: (context) =>
+              ChatViewModel(context.read<ChatService>()),
         ),
       ],
       child: MaterialApp.router(routerConfig: AppRouter.router),

@@ -82,9 +82,13 @@ class _InstagramGalleryPostCardState extends State<InstagramGalleryPostCard> {
                           color: Colors.black87,
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(bottomSheetContext),
+                      GestureDetector(
+                        onTap: () => Navigator.pop(bottomSheetContext),
+                        child: SvgPicture.asset(
+                          AppAssets.cancelIcon,
+                          width: 26,
+                          height: 26,
+                        ),
                       ),
                     ],
                   ),

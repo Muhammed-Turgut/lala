@@ -21,6 +21,9 @@ abstract interface class AttendanceRepository {
   Future<List<AttendanceRecordModel>> getStudentAttendance({
     required String studentId,
   });
+  Stream<List<AttendanceRecordModel>> streamStudentAttendance({
+    required String studentId,
+  });
 }
 
 class FirebaseAttendanceRepository implements AttendanceRepository {
@@ -131,5 +134,22 @@ class FirebaseAttendanceRepository implements AttendanceRepository {
     } on TimeoutException {
       throw const AppException(AppError.requestTimeout);
     }
+  }
+
+  @override
+  Stream<List<AttendanceRecordModel>> streamStudentAttendance({
+    required String studentId,
+  }) {
+    return _firestore
+        .collectionGroup('records')
+        .where('studentId', isEqualTo: studentId)
+        .snapshots()
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => AttendanceRecordModel.fromMap(doc.data(), doc.id))
+              .toList();
+          list.sort((a, b) => b.date.compareTo(a.date));
+          return list;
+        });
   }
 }

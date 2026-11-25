@@ -13,6 +13,7 @@ class AppAssets {
   static const String mockExamImage = "assets/images/mock_exame.png";
   static const String blackboardImage = "assets/images/blackboard_image.webp";
   static const String noNotificationImage = "assets/images/no_notification_image.webp";
+  static const String noMessageImage = "assets/images/no_message_image.webp";
 
   static const String deleteAccountDialogImage =
       "assets/images/delete_account_image.webp";

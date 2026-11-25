@@ -130,7 +130,7 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                     width: 20,
                     height: 20,
                     colorFilter: const ColorFilter.mode(
-                      AppColors.purpleBorderColor,
+                      AppColors.purpleColor,
                       BlendMode.srcIn,
                     ),
                   ),
@@ -167,24 +167,35 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_filteredChats.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.borderColor, width: 2),
-                      ),
-                      child: const Center(
-                        child: Text(
-                          'Aramanız veya seçtiğiniz kategoriye ait mesaj bulunamadı.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'Sora',
-                            color: Colors.grey,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24.0),
+                      child: Column(
+                        children: [
+                          Image.asset(
+                            AppAssets.noMessageImage,
+                            width: 190,
+                            height: 190,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 64,
+                              color: Colors.grey,
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Henüz mesajlaşmanız bulunmuyor.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'Sora',
+                              color: Colors.grey,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   else

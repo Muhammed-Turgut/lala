@@ -377,7 +377,6 @@ class _TeacherEditScheduleViewState extends State<TeacherEditScheduleView> {
 
                     // Yeni Ders Ekleme Kartı
                     Container(
-                      clipBehavior: Clip.antiAlias,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: Colors.white,
@@ -470,60 +469,68 @@ class _TeacherEditScheduleViewState extends State<TeacherEditScheduleView> {
                             )
                           else
                             SizedBox(
-                              height: 40,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: ListView.separated(
-                                  clipBehavior: Clip.hardEdge,
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: classes.length,
-                                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                                  itemBuilder: (context, index) {
-                                    final cls = classes[index];
-                                    final isSelected = cls.id == selectedClass?.id || cls.id == _selectedClassId;
-                                    return GestureDetector(
-                                      onTap: () {
-                                        setState(() {
-                                          _selectedClassId = cls.id;
-                                          if (cls.courses.isNotEmpty) {
-                                            _selectedCourseName = cls.courses.first;
-                                          }
-                                        });
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 8,
-                                        ),
-                                        decoration: BoxDecoration(
+                              height: 46,
+                              child: ListView.separated(
+                                clipBehavior: Clip.none,
+                                padding: const EdgeInsets.only(top: 2, bottom: 6, left: 2, right: 8),
+                                scrollDirection: Axis.horizontal,
+                                itemCount: classes.length,
+                                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                                itemBuilder: (context, index) {
+                                  final cls = classes[index];
+                                  final isSelected = cls.id == selectedClass?.id || cls.id == _selectedClassId;
+                                  return GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        _selectedClassId = cls.id;
+                                        if (cls.courses.isNotEmpty) {
+                                          _selectedCourseName = cls.courses.first;
+                                        }
+                                      });
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 200),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? AppColors.secondaryColor
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
                                           color: isSelected
                                               ? AppColors.secondaryColor
-                                              : Colors.white,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
+                                              : AppColors.borderColor,
+                                          width: 2,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
                                             color: isSelected
                                                 ? AppColors.secondaryColor
                                                 : AppColors.borderColor,
-                                            width: 2,
+                                            offset: const Offset(2, 2),
+                                            blurRadius: 0,
                                           ),
-                                        ),
-                                        child: Center(
-                                          child: Text(
-                                            cls.name,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                              fontFamily: 'Sora',
-                                              color: isSelected
-                                                  ? Colors.white
-                                                  : Colors.black87,
-                                            ),
+                                        ],
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          cls.name,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            fontFamily: 'Sora',
+                                            color: isSelected
+                                                ? Colors.white
+                                                : Colors.black87,
                                           ),
                                         ),
                                       ),
-                                    );
-                                  },
-                                ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           const SizedBox(height: 14),
@@ -540,56 +547,64 @@ class _TeacherEditScheduleViewState extends State<TeacherEditScheduleView> {
                           ),
                           const SizedBox(height: 8),
                           SizedBox(
-                            height: 40,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: ListView.separated(
-                                clipBehavior: Clip.hardEdge,
-                                scrollDirection: Axis.horizontal,
-                                itemCount: activeCourses.length,
-                                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                                itemBuilder: (context, index) {
-                                  final courseName = activeCourses[index];
-                                  final isSelected = _selectedCourseName == courseName;
-                                  final color = AppColors.getCourseColor(courseName);
-                                  return GestureDetector(
-                                    onTap: () {
-                                      setState(() {
-                                        _selectedCourseName = courseName;
-                                      });
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 6,
+                            height: 44,
+                            child: ListView.separated(
+                              clipBehavior: Clip.none,
+                              padding: const EdgeInsets.only(top: 2, bottom: 6, left: 2, right: 8),
+                              scrollDirection: Axis.horizontal,
+                              itemCount: activeCourses.length,
+                              separatorBuilder: (_, _) => const SizedBox(width: 8),
+                              itemBuilder: (context, index) {
+                                final courseName = activeCourses[index];
+                                final isSelected = _selectedCourseName == courseName;
+                                final color = AppColors.getCourseColor(courseName);
+                                return GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      _selectedCourseName = courseName;
+                                    });
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isSelected ? color : Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? color
+                                            : AppColors.borderColor,
+                                        width: 1.5,
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: isSelected ? color : Colors.white,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
+                                      boxShadow: [
+                                        BoxShadow(
                                           color: isSelected
                                               ? color
                                               : AppColors.borderColor,
-                                          width: 1.5,
+                                          offset: const Offset(2, 2),
+                                          blurRadius: 0,
                                         ),
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          courseName,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w800,
-                                            fontFamily: 'Sora',
-                                            color: isSelected
-                                                ? Colors.white
-                                                : Colors.black87,
-                                          ),
+                                      ],
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        courseName,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                          fontFamily: 'Sora',
+                                          color: isSelected
+                                              ? Colors.white
+                                              : Colors.black87,
                                         ),
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
                           const SizedBox(height: 14),

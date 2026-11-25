@@ -1,14 +1,17 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/core/models/attendance_model.dart' as model;
 import 'package:lala/core/models/class_model.dart';
 import 'package:lala/core/models/student_model.dart';
+import 'package:lala/presentation/view_models/attendance_view_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/dialogs/add_student_dialog.dart';
 import 'package:lala/presentation/widgets/dialogs/create_class_dialog.dart';
+import 'package:lala/presentation/widgets/dialogs/student_attendance_detail_sheet.dart';
 import 'package:provider/provider.dart';
 
 enum AttendanceStatus { present, absent, excused }
@@ -55,21 +58,51 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
     });
   }
 
-  void _saveAttendance(ClassModel? selectedClass, List<StudentModel> students) {
+  Future<void> _saveAttendance(
+      ClassModel? selectedClass, List<StudentModel> students) async {
     if (selectedClass == null) {
       CommonMessageBar.showError(context, 'Lütfen yoklama için bir sınıf seçin.');
       return;
     }
 
-    final absentCount = students.where((s) {
-      final status = _attendanceStatusMap[s.uid] ?? AttendanceStatus.present;
-      return status == AttendanceStatus.absent;
-    }).length;
-
+    final user = FirebaseAuth.instance.currentUser;
+    final todayStr = DateTime.now().toIso8601String().split('T').first;
     final course = _selectedCourseName ??
         (selectedClass.courses.isNotEmpty
             ? selectedClass.courses.first
             : 'Matematik');
+
+    final records = students.map((s) {
+      final uiStatus = _attendanceStatusMap[s.uid] ?? AttendanceStatus.present;
+      final modelStatus = uiStatus == AttendanceStatus.absent
+          ? model.AttendanceStatus.absent
+          : (uiStatus == AttendanceStatus.excused
+              ? model.AttendanceStatus.excused
+              : model.AttendanceStatus.present);
+
+      return model.AttendanceRecordModel(
+        id: s.uid,
+        classId: selectedClass.id,
+        studentId: s.uid,
+        studentName: s.fullName,
+        date: todayStr,
+        courseName: course,
+        time: '1. Ders',
+        status: modelStatus,
+        teacherUid: user?.uid,
+      );
+    }).toList();
+
+    final absentCount =
+        records.where((r) => r.status == model.AttendanceStatus.absent).length;
+
+    await context.read<AttendanceViewModel>().saveAttendance(
+          classId: selectedClass.id,
+          date: todayStr,
+          records: records,
+        );
+
+    if (!mounted) return;
 
     CommonMessageBar.showError(
       context,
@@ -144,9 +177,10 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
                     // Sınıf Seçim Çipleri
                     if (classes.isNotEmpty) ...[
                       SizedBox(
-                        height: 40,
+                        height: 44,
                         child: ListView.separated(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          clipBehavior: Clip.none,
+                          padding: const EdgeInsets.only(left: 16, right: 16, top: 2, bottom: 6),
                           scrollDirection: Axis.horizontal,
                           itemCount: classes.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 8),
@@ -163,7 +197,8 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
                                   }
                                 });
                               },
-                              child: Container(
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                   vertical: 8,
@@ -172,23 +207,34 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
                                   color: isSelected
                                       ? AppColors.secondaryColor
                                       : Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
                                     color: isSelected
-                                        ? AppColors.secondaryColor
+                                        ? AppColors.activeBorderColor
                                         : AppColors.borderColor,
-                                    width: 2,
+                                    width: 2.5,
                                   ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: isSelected
+                                          ? AppColors.activeBorderColor
+                                          : AppColors.borderColor,
+                                      offset: const Offset(2.5, 2.5),
+                                      blurRadius: 0,
+                                    ),
+                                  ],
                                 ),
-                                child: Text(
-                                  cls.name,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    fontFamily: 'Sora',
-                                    color: isSelected
-                                        ? Colors.white
-                                        : Colors.black87,
+                                child: Center(
+                                  child: Text(
+                                    cls.name,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Sora',
+                                      color: isSelected
+                                          ? Colors.white
+                                          : Colors.black87,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -196,13 +242,14 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
                           },
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
 
                       // Sınıfın Ders Çipleri
                       SizedBox(
-                        height: 38,
+                        height: 44,
                         child: ListView.separated(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          clipBehavior: Clip.none,
+                          padding: const EdgeInsets.only(left: 16, right: 16, top: 2, bottom: 6),
                           scrollDirection: Axis.horizontal,
                           itemCount: activeCourses.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 8),
@@ -216,18 +263,26 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
                                   _selectedCourseName = course;
                                 });
                               },
-                              child: Container(
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
                                   color: isSelected ? color : Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(14),
                                   border: Border.all(
                                     color: isSelected ? color : AppColors.borderColor,
-                                    width: 1.5,
+                                    width: 2,
                                   ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: isSelected ? color : AppColors.borderColor,
+                                      offset: const Offset(2, 2),
+                                      blurRadius: 0,
+                                    ),
+                                  ],
                                 ),
                                 child: Center(
                                   child: Text(
@@ -354,7 +409,10 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
                                     : Column(
                                         children: students
                                             .map(
-                                              (student) => _buildStudentTile(student),
+                                              (student) => _buildStudentTile(
+                                                student,
+                                                selectedClass.name,
+                                              ),
                                             )
                                             .toList(),
                                       ),
@@ -514,12 +572,13 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
     );
   }
 
-  Widget _buildStudentTile(StudentModel student) {
+  Widget _buildStudentTile(StudentModel student, String? className) {
     final currentStatus =
         _attendanceStatusMap[student.uid] ?? AttendanceStatus.present;
-    final initial = student.firstName.isNotEmpty
-        ? student.firstName[0].toUpperCase()
-        : 'Ö';
+
+    final noText = student.studentNo != null && student.studentNo!.isNotEmpty
+        ? 'No: ${student.studentNo} · '
+        : '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -540,58 +599,57 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: AppColors.secondaryColor.withAlpha(25),
-                  child: Text(
-                    initial,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => StudentAttendanceDetailSheet.show(
+                context,
+                student: student,
+                className: className,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    student.fullName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
                       fontFamily: 'Sora',
-                      color: AppColors.secondaryColor,
+                      color: Colors.black87,
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        student.fullName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Sora',
-                          color: Colors.black87,
-                        ),
+                  const SizedBox(height: 2),
+                  RichText(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    text: TextSpan(
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontFamily: 'Sora',
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w600,
                       ),
-                      if (student.studentNo != null &&
-                          student.studentNo!.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'No: ${student.studentNo}',
+                      children: [
+                        if (noText.isNotEmpty) TextSpan(text: noText),
+                        const TextSpan(
+                          text: 'Takvimi Gör ➔',
                           style: TextStyle(
-                            fontSize: 11,
-                            fontFamily: 'Sora',
-                            color: Colors.grey[600],
-                            fontWeight: FontWeight.w600,
+                            color: AppColors.secondaryColor,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 8),
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               _buildStatusButton(
                 studentUid: student.uid,
@@ -676,7 +734,8 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
       child: CustomButton(
         width: double.infinity,
         onPressButton: () => _saveAttendance(selectedClass, students),
-        height: 48,
+        height: 50,
+        borderRadius: 20,
         backgroundColor: AppColors.mathColor,
         borderColor: AppColors.mathBorderColor,
         borderWidth: 3,

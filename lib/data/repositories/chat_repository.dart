@@ -1,28 +1,34 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:lala/core/errors/app_error.dart';
 import 'package:lala/core/errors/app_exception.dart';
 import 'package:lala/core/models/chat_item_model.dart';
 import 'package:lala/core/models/chat_message_model.dart';
 
 abstract interface class ChatRepository {
-  Stream<List<ChatItemModel>> streamChats({required String userUid});
-  Stream<List<ChatMessageModel>> streamMessages({
+  Stream<List<ChatItemModel>> streamUserChats(String userUid);
+
+  Stream<List<ChatMessageModel>> streamChatMessages({
     required String chatId,
-    required String currentUserId,
+    String? currentUserId,
   });
+
   Future<void> sendMessage({
     required String chatId,
     required ChatMessageModel message,
   });
-  Future<String> createOrGetDirectChat({
+
+  Future<ChatItemModel> createOrGetIndividualChat({
     required String teacherUid,
+    required String teacherName,
     required String parentUid,
-    required String title,
-    required String subtitle,
-    String? studentId,
+    required String parentName,
+    required String studentName,
+    required String className,
   });
-  Future<void> markAsRead({
+
+  Future<void> markChatAsRead({
     required String chatId,
     required String userUid,
   });
@@ -43,31 +49,43 @@ class FirebaseChatRepository implements ChatRepository {
       _chatsRef.doc(chatId).collection('messages');
 
   @override
-  Stream<List<ChatItemModel>> streamChats({required String userUid}) {
+  Stream<List<ChatItemModel>> streamUserChats(String userUid) {
     return _chatsRef
         .where('participantUids', arrayContains: userUid)
-        .orderBy('lastMessageTime', descending: true)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => ChatItemModel.fromMap(doc.data(), doc.id))
-            .toList());
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => ChatItemModel.fromMap(doc.data(), doc.id))
+              .toList();
+          list.sort((a, b) {
+            final tA = a.lastMessageTime ?? DateTime(2020);
+            final tB = b.lastMessageTime ?? DateTime(2020);
+            return tB.compareTo(tA);
+          });
+          return list;
+        });
   }
 
   @override
-  Stream<List<ChatMessageModel>> streamMessages({
+  Stream<List<ChatMessageModel>> streamChatMessages({
     required String chatId,
-    required String currentUserId,
+    String? currentUserId,
   }) {
-    return _messagesRef(chatId)
-        .orderBy('createdAt', descending: false)
-        .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => ChatMessageModel.fromMap(
-                  doc.data(),
-                  docId: doc.id,
-                  currentUserId: currentUserId,
-                ))
-            .toList());
+    return _messagesRef(chatId).snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => ChatMessageModel.fromMap(
+                doc.data(),
+                docId: doc.id,
+                currentUserId: currentUserId,
+              ))
+          .toList();
+      list.sort((a, b) {
+        final tA = a.createdAt ?? DateTime.now();
+        final tB = b.createdAt ?? DateTime.now();
+        return tA.compareTo(tB);
+      });
+      return list;
+    });
   }
 
   @override
@@ -77,70 +95,85 @@ class FirebaseChatRepository implements ChatRepository {
   }) async {
     try {
       final batch = _firestore.batch();
-      final msgRef = message.id.isNotEmpty
+      final msgDocRef = message.id.isNotEmpty
           ? _messagesRef(chatId).doc(message.id)
           : _messagesRef(chatId).doc();
 
+      final savedMsg = message.copyWith(id: msgDocRef.id);
+      batch.set(msgDocRef, savedMsg.toMap(), SetOptions(merge: true));
+
+      final chatDocRef = _chatsRef.doc(chatId);
       final now = DateTime.now();
-      final messageData = message.copyWith(
-        id: msgRef.id,
-        chatId: chatId,
-        createdAt: now,
-      ).toMap();
+      final hourStr = now.hour.toString().padLeft(2, '0');
+      final minStr = now.minute.toString().padLeft(2, '0');
+      final timeStr = '$hourStr:$minStr';
 
-      batch.set(msgRef, messageData);
-
-      // Update chat last message & time
-      batch.update(_chatsRef.doc(chatId), {
-        'lastMessage': message.text,
-        'time': message.time,
-        'lastMessageTime': now.toIso8601String(),
-      });
+      batch.set(
+        chatDocRef,
+        {
+          'lastMessage': message.text,
+          'lastMessageTime': now.toIso8601String(),
+          'time': timeStr,
+        },
+        SetOptions(merge: true),
+      );
 
       await batch.commit().timeout(_requestTimeout);
     } on FirebaseException {
       rethrow;
     } on TimeoutException {
       throw const AppException(AppError.requestTimeout);
+    } catch (e) {
+      debugPrint('sendMessage error: $e');
+      throw const AppException(AppError.unknown);
     }
   }
 
   @override
-  Future<String> createOrGetDirectChat({
+  Future<ChatItemModel> createOrGetIndividualChat({
     required String teacherUid,
+    required String teacherName,
     required String parentUid,
-    required String title,
-    required String subtitle,
-    String? studentId,
+    required String parentName,
+    required String studentName,
+    required String className,
   }) async {
     try {
-      final participants = [teacherUid, parentUid]..sort();
-      final query = await _chatsRef
-          .where('participantUids', isEqualTo: participants)
-          .limit(1)
+      final snapshot = await _chatsRef
+          .where('participantUids', arrayContains: teacherUid)
           .get()
           .timeout(_requestTimeout);
 
-      if (query.docs.isNotEmpty) {
-        return query.docs.first.id;
+      for (final doc in snapshot.docs) {
+        final data = doc.data();
+        final participants = List<String>.from(data['participantUids'] as List? ?? []);
+        if (participants.contains(parentUid)) {
+          return ChatItemModel.fromMap(data, doc.id);
+        }
       }
 
-      final newChatRef = _chatsRef.doc();
-      final chat = ChatItemModel(
-        id: newChatRef.id,
+      // Create new chat
+      final docRef = _chatsRef.doc();
+      final now = DateTime.now();
+      final hourStr = now.hour.toString().padLeft(2, '0');
+      final minStr = now.minute.toString().padLeft(2, '0');
+
+      final newChat = ChatItemModel(
+        id: docRef.id,
         studentIndex: 0,
-        title: title,
-        subtitle: subtitle,
-        lastMessage: '',
-        time: '',
+        title: '$parentName ($studentName Velisi)',
+        subtitle: '$className Velisi',
+        lastMessage: 'Sohbet başlatıldı.',
+        time: '$hourStr:$minStr',
         category: ChatCategory.teachers,
-        participantUids: participants,
-        studentId: studentId,
-        lastMessageTime: DateTime.now(),
+        unreadCount: 0,
+        isOnline: true,
+        participantUids: [teacherUid, parentUid],
+        lastMessageTime: now,
       );
 
-      await newChatRef.set(chat.toMap()).timeout(_requestTimeout);
-      return newChatRef.id;
+      await docRef.set(newChat.toMap()).timeout(_requestTimeout);
+      return newChat;
     } on FirebaseException {
       rethrow;
     } on TimeoutException {
@@ -149,7 +182,7 @@ class FirebaseChatRepository implements ChatRepository {
   }
 
   @override
-  Future<void> markAsRead({
+  Future<void> markChatAsRead({
     required String chatId,
     required String userUid,
   }) async {
@@ -157,10 +190,8 @@ class FirebaseChatRepository implements ChatRepository {
       await _chatsRef.doc(chatId).update({
         'unreadCount': 0,
       }).timeout(_requestTimeout);
-    } on FirebaseException {
-      rethrow;
-    } on TimeoutException {
-      throw const AppException(AppError.requestTimeout);
+    } catch (e) {
+      debugPrint('markChatAsRead error: $e');
     }
   }
 }
