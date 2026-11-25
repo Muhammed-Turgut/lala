@@ -24,43 +24,50 @@ class CreateClassDialog extends StatefulWidget {
 }
 
 class _CreateClassDialogState extends State<CreateClassDialog> {
-  final _nameController = TextEditingController();
-  final _gradeController = TextEditingController();
   final _schoolController = TextEditingController();
+  int _selectedGradeLevel = 4;
+  String _selectedBranchLetter = 'A';
   bool _isLoading = false;
   ClassModel? _createdClass;
 
-  @override
-  void initState() {
-    super.initState();
-    _nameController.addListener(_onTextChanged);
-    _gradeController.addListener(_onTextChanged);
+  static const List<int> _grades = [1, 2, 3, 4, 5, 6, 7, 8];
+  static const List<String> _branches = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  List<String> get _defaultCourses {
+    if (_selectedGradeLevel <= 4) {
+      return const [
+        'Matematik',
+        'Türkçe',
+        'Hayat Bilgisi',
+        'Fen Bilimleri',
+        'Görsel Sanatlar',
+        'Müzik',
+      ];
+    } else {
+      return const [
+        'Matematik',
+        'Türkçe',
+        'Fen Bilimleri',
+        'Sosyal Bilgiler',
+        'İngilizce',
+        'Din Kültürü',
+        'T.C. İnkılap Tarihi',
+      ];
+    }
   }
 
-  void _onTextChanged() {
-    setState(() {});
-  }
+  String get _assembledName => '$_selectedGradeLevel-$_selectedBranchLetter Sınıfı';
+  String get _gradeDescription =>
+      _selectedGradeLevel <= 4 ? 'İlkokul (Sınıf Öğretmenliği)' : 'Ortaokul (Branş Öğretmenliği)';
 
   @override
   void dispose() {
-    _nameController.removeListener(_onTextChanged);
-    _gradeController.removeListener(_onTextChanged);
-    _nameController.dispose();
-    _gradeController.dispose();
     _schoolController.dispose();
     super.dispose();
   }
 
-  bool get _isValid =>
-      _nameController.text.trim().isNotEmpty &&
-      _gradeController.text.trim().isNotEmpty;
-
   Future<void> _submit() async {
-    if (!_isValid || _isLoading) return;
-
-    final name = _nameController.text.trim();
-    final grade = _gradeController.text.trim();
-    final school = _schoolController.text.trim();
+    if (_isLoading) return;
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
@@ -70,10 +77,15 @@ class _CreateClassDialogState extends State<CreateClassDialog> {
 
     setState(() => _isLoading = true);
 
+    final school = _schoolController.text.trim();
+
     final newClass = await context.read<ClassViewModel>().createClass(
-          name: name,
-          grade: grade,
+          name: _assembledName,
+          grade: _gradeDescription,
           teacherUid: user.uid,
+          gradeLevel: _selectedGradeLevel,
+          branchLetter: _selectedBranchLetter,
+          courses: _defaultCourses,
           schoolName: school.isNotEmpty ? school : null,
         );
 
@@ -129,17 +141,28 @@ class _CreateClassDialogState extends State<CreateClassDialog> {
                   color: Colors.black87,
                 ),
               ),
-              const SizedBox(height: 12),
-              const Text(
-                'Velilerin sınıfa ve ders programına erişmesi için bu davet kodunu paylaşabilirsiniz:',
+              const SizedBox(height: 6),
+              Text(
+                _createdClass!.grade,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Sora',
+                  color: Colors.grey[700],
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Velilerin sınıfa bağlanması için bu davet kodunu paylaşabilirsiniz:',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
                   color: Colors.grey,
                   fontFamily: 'Sora',
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(
@@ -231,45 +254,162 @@ class _CreateClassDialogState extends State<CreateClassDialog> {
                 ),
               ),
               const SizedBox(height: 18),
-              CustomTextField(
-                controller: _nameController,
-                labelText: 'Sınıf Adı',
-                hintText: 'Örn: 4-A Sınıfı',
+
+              // Sınıf Seviyesi (1 - 8)
+              const Text(
+                'Sınıf Kademesi',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Sora',
+                  color: Colors.black87,
+                ),
               ),
-              const SizedBox(height: 12),
-              CustomTextField(
-                controller: _gradeController,
-                labelText: 'Şube / Kademe / Branş',
-                hintText: 'Örn: Sınıf Öğretmenliği veya 4. Sınıf',
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 38,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _grades.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 6),
+                  itemBuilder: (context, index) {
+                    final grade = _grades[index];
+                    final isSelected = _selectedGradeLevel == grade;
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedGradeLevel = grade),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppColors.secondaryColor : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected ? AppColors.secondaryColor : AppColors.borderColor,
+                            width: 2,
+                          ),
+                        ),
+                        child: Text(
+                          '$grade. Sınıf',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Sora',
+                            color: isSelected ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+
+              // Şube Harfi Seçimi (A - F)
+              const Text(
+                'Şube Harfi',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Sora',
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: _branches.map((branch) {
+                  final isSelected = _selectedBranchLetter == branch;
+                  return GestureDetector(
+                    onTap: () => setState(() => _selectedBranchLetter = branch),
+                    child: Container(
+                      width: 40,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppColors.secondaryColor : Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSelected ? AppColors.secondaryColor : AppColors.borderColor,
+                          width: 2,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          branch,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Sora',
+                            color: isSelected ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+
+              // İsim ve Kademe Önizleme Kutusu
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.secondaryColor, width: 2),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      _assembledName,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        fontFamily: 'Sora',
+                        color: AppColors.secondaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _gradeDescription,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Sora',
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
               CustomTextField(
                 controller: _schoolController,
                 labelText: 'Okul Adı (Opsiyonel)',
-                hintText: 'Örn: Cumhuriyet İlkokulu',
+                hintText: 'Örn: Atatürk İlkokulu',
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+
               CustomButton(
                 borderRadius: 16,
-                borderColor: _isValid ? AppColors.activeBorderColor : AppColors.borderColor,
+                borderColor: AppColors.activeBorderColor,
                 borderWidth: 2,
-                backgroundColor: _isValid ? AppColors.secondaryColor : Colors.grey[300],
-                boxShadow: [
+                backgroundColor: AppColors.secondaryColor,
+                boxShadow: const [
                   BoxShadow(
-                    color: _isValid ? AppColors.activeBorderColor : Colors.grey[400]!,
-                    offset: const Offset(3, 3),
+                    color: AppColors.activeBorderColor,
+                    offset: Offset(3, 3),
                     blurRadius: 0,
                   ),
                 ],
                 isLoading: _isLoading,
-                onPressButton: _isValid && !_isLoading ? _submit : null,
-                child: Text(
+                onPressButton: _isLoading ? null : _submit,
+                child: const Text(
                   'Sınıfı Oluştur',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
                     fontFamily: 'Sora',
-                    color: _isValid ? Colors.white : Colors.grey[600],
+                    color: Colors.white,
                   ),
                 ),
               ),

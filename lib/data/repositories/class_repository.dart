@@ -72,6 +72,10 @@ abstract interface class ClassRepository {
     required String classId,
     required String itemId,
   });
+  Future<void> addCourseToClass({
+    required String classId,
+    required String courseName,
+  });
 
   Future<ClassModel?> getClass({required String classId});
   Future<ClassModel?> getClassByInviteCode(String inviteCode);
@@ -272,6 +276,22 @@ class FirebaseClassRepository implements ClassRepository {
           list.sort((a, b) => a.createdAt.compareTo(b.createdAt));
           return list;
         });
+  }
+
+  @override
+  Future<void> addCourseToClass({
+    required String classId,
+    required String courseName,
+  }) async {
+    try {
+      await _classesRef.doc(classId).update({
+        'courses': FieldValue.arrayUnion([courseName.trim()]),
+      }).timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
   }
 
   @override

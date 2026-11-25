@@ -43,201 +43,6 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
     });
   }
 
-  void _showEditHomeworkBottomSheet(
-      BuildContext context, ClassHomeworkModel? homework) {
-    final courseController =
-        TextEditingController(text: homework?.courseName ?? '');
-    final descController =
-        TextEditingController(text: homework?.description ?? '');
-    final dueDateController =
-        TextEditingController(text: homework?.dueDate ?? 'Yarın');
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (bottomSheetContext) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(bottomSheetContext).viewInsets.bottom,
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              color: AppColors.scaffoldColor,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(24),
-                topRight: Radius.circular(24),
-              ),
-              border: Border(
-                top: BorderSide(color: AppColors.activeBorderColor, width: 3),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      homework == null ? 'Yeni Ödev Yayınla' : 'Ödevi Düzenle',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        fontFamily: 'Sora',
-                        color: Colors.black87,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(bottomSheetContext),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  controller: courseController,
-                  hintText: 'Ders Adı (Örn: 📐 Matematik)',
-                  labelText: 'Ders Adı',
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  controller: descController,
-                  hintText: 'Ödev Açıklaması',
-                  labelText: 'Ödev Açıklaması',
-                  maxLines: 2,
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  controller: dueDateController,
-                  hintText: 'Son Teslim Tarihi (Örn: Yarın)',
-                  labelText: 'Son Teslim Tarihi',
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    if (homework != null) ...[
-                      Expanded(
-                        child: CustomButton(
-                          onPressButton: () async {
-                            final classId = context
-                                    .read<ClassViewModel>()
-                                    .state
-                                    .selectedClassId ??
-                                '';
-                            await context.read<ClassViewModel>().deleteHomework(
-                                  classId: classId,
-                                  homeworkId: homework.id,
-                                );
-                            if (bottomSheetContext.mounted) {
-                              Navigator.pop(bottomSheetContext);
-                            }
-                            if (context.mounted) {
-                              CommonMessageBar.showError(
-                                context,
-                                'Ödev başarıyla silindi.',
-                              );
-                            }
-                          },
-                          height: 44,
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.turkishColor,
-                          borderColor: AppColors.turkishBorderColor,
-                          borderWidth: 2,
-                          child: const Text(
-                            'Ödevi Sil',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              fontFamily: 'Sora',
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: CustomButton(
-                        onPressButton: () async {
-                          final course = courseController.text.trim();
-                          final desc = descController.text.trim();
-                          final due = dueDateController.text.trim();
-
-                          if (course.isEmpty || desc.isEmpty) {
-                            CommonMessageBar.showError(
-                              context,
-                              'Lütfen ders adı ve açıklama alanlarını doldurun.',
-                            );
-                            return;
-                          }
-
-                          final user = FirebaseAuth.instance.currentUser;
-                          final classId = context
-                                  .read<ClassViewModel>()
-                                  .state
-                                  .selectedClassId ??
-                              '';
-
-                          if (homework == null) {
-                            if (user != null) {
-                              await context.read<ClassViewModel>().addHomework(
-                                    classId: classId,
-                                    courseName: course,
-                                    description: desc,
-                                    dueDate: due.isEmpty ? 'Yarın' : due,
-                                    teacherUid: user.uid,
-                                  );
-                            }
-                          } else {
-                            final updated = homework.copyWith(
-                              courseName: course,
-                              description: desc,
-                              dueDate: due.isEmpty ? 'Yarın' : due,
-                            );
-                            await context.read<ClassViewModel>().updateHomework(
-                                  classId: classId,
-                                  homework: updated,
-                                );
-                          }
-
-                          if (bottomSheetContext.mounted) {
-                            Navigator.pop(bottomSheetContext);
-                          }
-                          if (context.mounted) {
-                            CommonMessageBar.showError(
-                              context,
-                              homework == null
-                                  ? 'Yeni ödev başarıyla yayınlandı.'
-                                  : 'Ödev bilgileri güncellendi.',
-                            );
-                          }
-                        },
-                        height: 44,
-                        backgroundColor: AppColors.secondaryColor,
-                        borderColor: AppColors.activeBorderColor,
-                        borderWidth: 2,
-                        child: Text(
-                          homework == null ? 'Ödev Yayınla' : 'Değişiklikleri Kaydet',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontFamily: 'Sora',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   void _showAddGalleryPhotoBottomSheet(BuildContext context) {
     final titleController = TextEditingController();
     File? pickedFile;
@@ -1086,30 +891,36 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                             style: TextStyle(fontSize: 12),
                           ),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  hw.courseName,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                    fontFamily: 'Sora',
-                                    color: Color(0xFFFFFDE7),
+                            child: InkWell(
+                              onTap: () => context.pushNamed(
+                                'teacher_homework_analytics',
+                                extra: hw,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    hw.courseName,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Sora',
+                                      color: Color(0xFFFFFDE7),
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  hw.description,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    fontFamily: 'Sora',
-                                    color: Colors.white.withValues(alpha: 0.9),
+                                  Text(
+                                    hw.description,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                      fontFamily: 'Sora',
+                                      color: Colors.white.withValues(alpha: 0.9),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                           Container(
@@ -1133,8 +944,10 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                           ),
                           const SizedBox(width: 4),
                           InkWell(
-                            onTap: () =>
-                                _showEditHomeworkBottomSheet(context, hw),
+                            onTap: () => context.pushNamed(
+                              'teacher_create_homework',
+                              extra: hw,
+                            ),
                             child: const Padding(
                               padding: EdgeInsets.only(left: 4.0),
                               child: Icon(
@@ -1166,7 +979,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                   vertical: 4,
                   horizontal: 10,
                   onPressButton: () =>
-                      _showEditHomeworkBottomSheet(context, null),
+                      context.pushNamed('teacher_create_homework'),
                   child: const Text(
                     '+ Yeni Ödev Yayınla',
                     style: TextStyle(

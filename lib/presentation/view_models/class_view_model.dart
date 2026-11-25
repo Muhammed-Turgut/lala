@@ -340,6 +340,9 @@ class ClassViewModel extends BaseViewModel<ClassState> {
     required String name,
     required String grade,
     required String teacherUid,
+    int gradeLevel = 4,
+    String branchLetter = 'A',
+    List<String> courses = const [],
     String? schoolName,
   }) async {
     final inviteCode = _generateInviteCode(grade, name);
@@ -353,6 +356,9 @@ class ClassViewModel extends BaseViewModel<ClassState> {
       id: id,
       name: name.trim(),
       grade: grade.trim(),
+      gradeLevel: gradeLevel,
+      branchLetter: branchLetter,
+      courses: courses,
       schoolName: schoolName?.trim(),
       inviteCode: inviteCode,
       teacherUids: [teacherUid],
@@ -417,6 +423,20 @@ class ClassViewModel extends BaseViewModel<ClassState> {
         parentUid: parentUid,
         classId: classId,
         studentUid: studentUid,
+      );
+      return true;
+    });
+    return result ?? false;
+  }
+
+  Future<bool> addCourseToClass({
+    required String classId,
+    required String courseName,
+  }) async {
+    final result = await executeWithErrorHandling<bool>(() async {
+      await _service.addCourseToClass(
+        classId: classId,
+        courseName: courseName,
       );
       return true;
     });

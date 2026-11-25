@@ -181,6 +181,12 @@ class MockClassRepository implements ClassRepository {
   }) => Stream.value(const []);
 
   @override
+  Future<void> addCourseToClass({
+    required String classId,
+    required String courseName,
+  }) async {}
+
+  @override
   Future<ClassModel?> getClassByInviteCode(String inviteCode) async => null;
 
   @override

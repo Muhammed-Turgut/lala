@@ -1,10 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/models/class_feed_model.dart';
+import 'package:lala/core/models/class_homework_model.dart';
 import 'package:lala/presentation/features/parent/parent_home_view.dart';
 import 'package:lala/presentation/features/teacher/teacher_home_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_create_announcement_view.dart';
+import 'package:lala/presentation/features/teacher/views/teacher_create_homework_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_edit_schedule_view.dart';
+import 'package:lala/presentation/features/teacher/views/teacher_homework_analytics_view.dart';
 import 'package:lala/presentation/views/chose_account_type_view.dart';
 import 'package:lala/presentation/views/login/parent_login_view.dart';
 import 'package:lala/presentation/views/login/teacher_login_view.dart';
@@ -95,6 +98,20 @@ class AppRouter {
         name: 'teacher_create_announcement',
         builder: (context, state) => TeacherCreateAnnouncementView(
           existingFeed: state.extra as ClassFeedModel?,
+        ),
+      ),
+      GoRoute(
+        path: '/teacher_create_homework',
+        name: 'teacher_create_homework',
+        builder: (context, state) => TeacherCreateHomeworkView(
+          existingHomework: state.extra as ClassHomeworkModel?,
+        ),
+      ),
+      GoRoute(
+        path: '/teacher_homework_analytics',
+        name: 'teacher_homework_analytics',
+        builder: (context, state) => TeacherHomeworkAnalyticsView(
+          homework: state.extra as ClassHomeworkModel,
         ),
       ),
     ],

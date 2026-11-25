@@ -186,6 +186,16 @@ class ClassService {
     return _repository.streamGalleryComments(classId: classId, itemId: itemId);
   }
 
+  Future<void> addCourseToClass({
+    required String classId,
+    required String courseName,
+  }) {
+    return _repository.addCourseToClass(
+      classId: classId,
+      courseName: courseName,
+    );
+  }
+
   Future<ClassModel?> getClass(String classId) {
     return _repository.getClass(classId: classId);
   }

@@ -42,6 +42,8 @@ sahip olduğu anlamına gelmez.
   alacak günlük/haftalık ders programı alanı. Velilerin çocuklarının günlük ders
   akışını takip edebileceği, öğretmenlerin ise gün içindeki ders saatlerini ve
   ilgili sınıflarını görüntüleyebileceği modül.
+- **Yapay Zekâ Destekli Ödev ve Otomatik Değerlendirme Modülü (`TeacherCreateHomeworkView` & `TeacherHomeworkAnalyticsView`):**
+  Öğretmenlerin tam ekran üzerinden ders, sayfa aralığı (*Örn: Sayfa 42-48*), takvim/saat seçicili son teslim tarihi ve çalışma yaprağı PDF'i ekleyerek ödev yayınlaması. Şalter açıldığında öğrenciler yapılan ödevlerin fotoğrafını çeker, yapay zekâ görselleri analiz edip tüm sınıfı puanlar. Gönderilen ödevlerin teslim durumu (hangi öğrenciler yaptı/yapmadı) analiz ekranında takip edilebilir.
 - **Öğretimi Zenginleştir:** Sesle hızlı ders notu alma (yapılandırılmış not ve sonraki dersin plan önerisi) ve kazanıma göre öğretmen onaylı soru varyasyonları üreten yapay zekâ soru bankası desteği.
 
 ### Veli Ana Sayfası ve Kazanım / İlerleme Akışı (Detaylı Tasarım)
