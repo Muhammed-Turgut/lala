@@ -1,0 +1,465 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:lala/core/errors/app_error.dart';
+import 'package:lala/core/errors/app_exception.dart';
+import 'package:lala/core/models/class_feed_model.dart';
+import 'package:lala/core/models/class_gallery_item_model.dart';
+import 'package:lala/core/models/class_homework_model.dart';
+import 'package:lala/core/models/class_model.dart';
+import 'package:lala/core/models/student_model.dart';
+
+abstract interface class ClassRepository {
+  Future<List<ClassHomeworkModel>> getHomeworks({required String classId});
+  Stream<List<ClassHomeworkModel>> streamHomeworks({required String classId});
+  Future<void> addHomework({
+    required String classId,
+    required ClassHomeworkModel homework,
+  });
+  Future<void> updateHomework({
+    required String classId,
+    required ClassHomeworkModel homework,
+  });
+  Future<void> deleteHomework({
+    required String classId,
+    required String homeworkId,
+  });
+  Future<void> toggleHomeworkCompletion({
+    required String classId,
+    required String homeworkId,
+    required bool isCompleted,
+  });
+
+  Future<List<ClassFeedModel>> getFeeds({required String classId});
+  Stream<List<ClassFeedModel>> streamFeeds({required String classId});
+  Future<void> addFeed({
+    required String classId,
+    required ClassFeedModel feed,
+  });
+  Future<void> deleteFeed({
+    required String classId,
+    required String feedId,
+  });
+
+  Future<List<ClassGalleryItemModel>> getGallery({required String classId});
+  Stream<List<ClassGalleryItemModel>> streamGallery({required String classId});
+  Future<void> addGalleryItem({
+    required String classId,
+    required ClassGalleryItemModel item,
+  });
+  Future<void> deleteGalleryItem({
+    required String classId,
+    required String itemId,
+  });
+
+  Future<ClassModel?> getClass({required String classId});
+  Future<ClassModel?> getClassByInviteCode(String inviteCode);
+  Future<List<ClassModel>> getClassesForTeacher({required String teacherUid});
+  Future<ClassModel> saveClass(ClassModel classModel);
+
+  Future<void> addStudentToClass({
+    required String classId,
+    required StudentModel student,
+  });
+  Future<List<StudentModel>> getStudentsForClass({required String classId});
+  Stream<List<StudentModel>> streamStudentsForClass({required String classId});
+  Future<void> linkParentToStudent({
+    required String parentUid,
+    required String classId,
+    required String studentUid,
+  });
+}
+
+class FirebaseClassRepository implements ClassRepository {
+  static const _requestTimeout = Duration(seconds: 15);
+
+  FirebaseClassRepository({FirebaseFirestore? firestore})
+      : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _firestore;
+
+  CollectionReference<Map<String, dynamic>> _homeworksRef(String classId) =>
+      _firestore.collection('classes').doc(classId).collection('homeworks');
+
+  CollectionReference<Map<String, dynamic>> _feedsRef(String classId) =>
+      _firestore.collection('classes').doc(classId).collection('feeds');
+
+  CollectionReference<Map<String, dynamic>> _galleryRef(String classId) =>
+      _firestore.collection('classes').doc(classId).collection('gallery');
+
+  CollectionReference<Map<String, dynamic>> _studentsRef(String classId) =>
+      _firestore.collection('classes').doc(classId).collection('students');
+
+  CollectionReference<Map<String, dynamic>> get _classesRef =>
+      _firestore.collection('classes');
+
+  @override
+  Future<List<ClassGalleryItemModel>> getGallery({
+    required String classId,
+  }) async {
+    try {
+      final snapshot = await _galleryRef(classId)
+          .orderBy('createdAt', descending: true)
+          .get()
+          .timeout(_requestTimeout);
+      return snapshot.docs
+          .map((doc) => ClassGalleryItemModel.fromMap(doc.data(), doc.id))
+          .toList();
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Stream<List<ClassGalleryItemModel>> streamGallery({
+    required String classId,
+  }) {
+    return _galleryRef(classId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => ClassGalleryItemModel.fromMap(doc.data(), doc.id))
+            .toList());
+  }
+
+  @override
+  Future<void> addGalleryItem({
+    required String classId,
+    required ClassGalleryItemModel item,
+  }) async {
+    try {
+      final docRef = item.id.isNotEmpty
+          ? _galleryRef(classId).doc(item.id)
+          : _galleryRef(classId).doc();
+      final savedItem = item.copyWith(id: docRef.id, classId: classId);
+      await docRef
+          .set(savedItem.toMap(), SetOptions(merge: true))
+          .timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<void> deleteGalleryItem({
+    required String classId,
+    required String itemId,
+  }) async {
+    try {
+      await _galleryRef(classId).doc(itemId).delete().timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<List<ClassHomeworkModel>> getHomeworks({
+    required String classId,
+  }) async {
+    try {
+      final snapshot = await _homeworksRef(classId)
+          .orderBy('createdAt', descending: true)
+          .get()
+          .timeout(_requestTimeout);
+      return snapshot.docs
+          .map((doc) => ClassHomeworkModel.fromMap(doc.data(), doc.id))
+          .toList();
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Stream<List<ClassHomeworkModel>> streamHomeworks({
+    required String classId,
+  }) {
+    return _homeworksRef(classId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => ClassHomeworkModel.fromMap(doc.data(), doc.id))
+            .toList());
+  }
+
+  @override
+  Future<void> addHomework({
+    required String classId,
+    required ClassHomeworkModel homework,
+  }) async {
+    try {
+      final docRef = homework.id.isNotEmpty
+          ? _homeworksRef(classId).doc(homework.id)
+          : _homeworksRef(classId).doc();
+      final data = homework.copyWith(id: docRef.id, classId: classId).toMap();
+      await docRef.set(data).timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<void> updateHomework({
+    required String classId,
+    required ClassHomeworkModel homework,
+  }) async {
+    try {
+      await _homeworksRef(classId)
+          .doc(homework.id)
+          .set(homework.toMap(), SetOptions(merge: true))
+          .timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<void> deleteHomework({
+    required String classId,
+    required String homeworkId,
+  }) async {
+    try {
+      await _homeworksRef(classId).doc(homeworkId).delete().timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<void> toggleHomeworkCompletion({
+    required String classId,
+    required String homeworkId,
+    required bool isCompleted,
+  }) async {
+    try {
+      await _homeworksRef(classId).doc(homeworkId).update({
+        'isCompleted': isCompleted,
+      }).timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<List<ClassFeedModel>> getFeeds({required String classId}) async {
+    try {
+      final snapshot = await _feedsRef(classId)
+          .orderBy('createdAt', descending: true)
+          .get()
+          .timeout(_requestTimeout);
+      return snapshot.docs
+          .map((doc) => ClassFeedModel.fromMap(doc.data(), doc.id))
+          .toList();
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Stream<List<ClassFeedModel>> streamFeeds({required String classId}) {
+    return _feedsRef(classId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => ClassFeedModel.fromMap(doc.data(), doc.id))
+            .toList());
+  }
+
+  @override
+  Future<void> addFeed({
+    required String classId,
+    required ClassFeedModel feed,
+  }) async {
+    try {
+      final docRef = feed.id.isNotEmpty
+          ? _feedsRef(classId).doc(feed.id)
+          : _feedsRef(classId).doc();
+      final data = feed.copyWith(id: docRef.id, classId: classId).toMap();
+      await docRef.set(data).timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<void> deleteFeed({
+    required String classId,
+    required String feedId,
+  }) async {
+    try {
+      await _feedsRef(classId).doc(feedId).delete().timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<ClassModel?> getClass({required String classId}) async {
+    try {
+      final doc = await _classesRef.doc(classId).get().timeout(_requestTimeout);
+      if (!doc.exists || doc.data() == null) return null;
+      return ClassModel.fromMap(doc.data()!, doc.id);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<List<ClassModel>> getClassesForTeacher({
+    required String teacherUid,
+  }) async {
+    try {
+      final snapshot = await _classesRef
+          .where('teacherUids', arrayContains: teacherUid)
+          .get()
+          .timeout(_requestTimeout);
+      return snapshot.docs
+          .map((doc) => ClassModel.fromMap(doc.data(), doc.id))
+          .toList();
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<ClassModel> saveClass(ClassModel classModel) async {
+    try {
+      final docRef = (classModel.id.isNotEmpty && !classModel.id.contains('/'))
+          ? _classesRef.doc(classModel.id)
+          : _classesRef.doc();
+      final savedClass = classModel.copyWith(id: docRef.id);
+      await docRef
+          .set(savedClass.toMap(), SetOptions(merge: true))
+          .timeout(_requestTimeout);
+      return savedClass;
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<ClassModel?> getClassByInviteCode(String inviteCode) async {
+    try {
+      final snapshot = await _classesRef
+          .where('inviteCode', isEqualTo: inviteCode.trim().toUpperCase())
+          .limit(1)
+          .get()
+          .timeout(_requestTimeout);
+      if (snapshot.docs.isEmpty) return null;
+      return ClassModel.fromMap(snapshot.docs.first.data(), snapshot.docs.first.id);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<void> addStudentToClass({
+    required String classId,
+    required StudentModel student,
+  }) async {
+    try {
+      final docRef = student.uid.isNotEmpty
+          ? _studentsRef(classId).doc(student.uid)
+          : _studentsRef(classId).doc();
+      final savedStudent = student.copyWith(uid: docRef.id, classId: classId);
+      await docRef
+          .set(savedStudent.toMap(), SetOptions(merge: true))
+          .timeout(_requestTimeout);
+
+      // Increment student count in class doc
+      await _classesRef.doc(classId).update({
+        'studentCount': FieldValue.increment(1),
+        'studentUids': FieldValue.arrayUnion([docRef.id]),
+      }).timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<List<StudentModel>> getStudentsForClass({
+    required String classId,
+  }) async {
+    try {
+      final snapshot = await _studentsRef(classId)
+          .orderBy('firstName')
+          .get()
+          .timeout(_requestTimeout);
+      return snapshot.docs
+          .map((doc) => StudentModel.fromMap(doc.data(), doc.id))
+          .toList();
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Stream<List<StudentModel>> streamStudentsForClass({
+    required String classId,
+  }) {
+    return _studentsRef(classId)
+        .snapshots()
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => StudentModel.fromMap(doc.data(), doc.id))
+              .toList();
+          list.sort((a, b) => a.firstName.compareTo(b.firstName));
+          return list;
+        });
+  }
+
+  @override
+  Future<void> linkParentToStudent({
+    required String parentUid,
+    required String classId,
+    required String studentUid,
+  }) async {
+    try {
+      // Add parentUid to student's parentUids list
+      await _studentsRef(classId).doc(studentUid).update({
+        'parentUids': FieldValue.arrayUnion([parentUid]),
+      }).timeout(_requestTimeout);
+
+      // Add studentUid to parent's childUids list
+      await _firestore.collection('parents').doc(parentUid).update({
+        'childUids': FieldValue.arrayUnion([studentUid]),
+      }).timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+}

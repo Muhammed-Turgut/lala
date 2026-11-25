@@ -11,6 +11,7 @@ import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_switch.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
+import 'package:lala/presentation/widgets/common/delete_account_dialog.dart';
 import 'package:provider/provider.dart';
 
 class TeacherProfileView extends StatefulWidget {
@@ -28,6 +29,110 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
   String _consultationDays = 'Salı & Perşembe';
   String _consultationHours = '14:30 - 15:30';
 
+  static const List<({String name, String role, String studentCount})>
+      _assignedClasses = [
+    (name: '4-A Sınıfı', role: 'Sınıf Öğretmenliği', studentCount: '24 Öğrenci'),
+    (name: '2-B Matematik', role: 'Ders Öğretmeni', studentCount: '20 Öğrenci'),
+    (name: '3-C Matematik', role: 'Ders Öğretmeni', studentCount: '22 Öğrenci'),
+  ];
+
+  void _showGenerateJoinCodeDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.scaffoldColor,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Sınıf Katılım Kodu Üret',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Sora',
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Velilerinizin çocuklarını sınıfınıza bağlayabilmesi için aşağıdaki katılım kodunu paylaşabilirsiniz.',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Sora',
+                  color: Colors.grey[700],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.secondaryColor.withAlpha(20),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.secondaryColor,
+                    width: 2,
+                  ),
+                ),
+                child: const Center(
+                  child: Text(
+                    'KATILIM KODU: LL-4A-9482',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Sora',
+                      color: AppColors.secondaryColor,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              CustomButton(
+                borderRadius: 16,
+                borderColor: AppColors.activeBorderColor,
+                borderWidth: 2,
+                backgroundColor: AppColors.secondaryColor,
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.activeBorderColor,
+                    offset: Offset(2, 2),
+                    blurRadius: 0,
+                  ),
+                ],
+                vertical: 10,
+                onPressButton: () {
+                  Navigator.of(dialogContext).pop();
+                  CommonMessageBar.showError(
+                    context,
+                    'Sınıf katılım kodu panoya kopyalandı.',
+                  );
+                },
+                child: const Text(
+                  'Kodu Kopyala & Kapat',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: 'Sora',
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showEditConsultationHoursDialog(BuildContext context) {
     final daysController = TextEditingController(text: _consultationDays);
     final hoursController = TextEditingController(text: _consultationHours);
@@ -40,16 +145,8 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.scaffoldColor,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.purpleBorderColor, width: 3),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.purpleBorderColor,
-                offset: Offset(3, 3),
-                blurRadius: 0,
-              ),
-            ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -160,115 +257,7 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
   }
 
   Future<void> _showDeleteConfirmationDialog(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: AppColors.scaffoldColor,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Hesabı Kaldır',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Sora',
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: Image.asset(
-                  AppAssets.deleteAccountDialogImage,
-                  height: 140,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Hesabınızı kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Sora',
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: CustomButton(
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.borderColor,
-                          blurRadius: 0,
-                          offset: Offset(4, 2),
-                        ),
-                      ],
-                      width: double.infinity,
-                      borderRadius: 16,
-                      borderColor: AppColors.borderColor,
-                      borderWidth: 3,
-                      backgroundColor: AppColors.inactiveBorder,
-                      vertical: 12,
-                      onPressButton: () =>
-                          Navigator.of(dialogContext).pop(false),
-                      child: const Text(
-                        'Vazgeç',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: AppColors.borderColor,
-                          fontFamily: 'Sora',
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: CustomButton(
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.activeBorderColor,
-                          blurRadius: 0,
-                          offset: Offset(4, 2),
-                        ),
-                      ],
-                      width: double.infinity,
-                      borderRadius: 16,
-                      borderColor: AppColors.activeBorderColor,
-                      borderWidth: 3,
-                      backgroundColor: AppColors.secondaryColor,
-                      vertical: 12,
-                      onPressButton: () =>
-                          Navigator.of(dialogContext).pop(true),
-                      child: const Text(
-                        'Sil',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.white,
-                          fontFamily: 'Sora',
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final confirmed = await DeleteAccountDialog.show(context);
 
     if (confirmed == true && context.mounted) {
       try {
@@ -325,6 +314,10 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
 
               // Öğretmen Header Profil Kartı
               _buildTeacherHeaderCard(user),
+              const SizedBox(height: 24),
+
+              // Sorumlu Olunan Sınıflar ve Ders Programı Yönetim Modülü
+              _buildScheduleManagementSection(context),
               const SizedBox(height: 24),
 
               // Veli Görüşme Saatleri Ayarı Modülü
@@ -426,6 +419,146 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildScheduleManagementSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Sorumlu Olunan Sınıflar & Ders Programı',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            fontFamily: 'Sora',
+            color: Colors.black87,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ..._assignedClasses.map(
+          (c) => Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.borderColor, width: 2),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.borderColor,
+                  offset: Offset(2, 2),
+                  blurRadius: 0,
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: AppColors.secondaryColor,
+                  child: Text(
+                    c.name[0],
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      fontFamily: 'Sora',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.name,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'Sora',
+                        ),
+                      ),
+                      Text(
+                        '${c.role} · ${c.studentCount}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey[700],
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Sora',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(
+              child: CustomButton(
+                minimumSize: const Size(0, 36),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                borderRadius: 14,
+                borderColor: AppColors.secondaryColor,
+                borderWidth: 2,
+                backgroundColor: AppColors.secondaryColor,
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.activeBorderColor,
+                    offset: Offset(2, 2),
+                    blurRadius: 0,
+                  ),
+                ],
+                vertical: 6,
+                onPressButton: () => _showGenerateJoinCodeDialog(context),
+                child: const Text(
+                  'Katılım Kodu Üret',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: 'Sora',
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: CustomButton(
+                minimumSize: const Size(0, 36),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                borderRadius: 14,
+                borderColor: AppColors.purpleBorderColor,
+                borderWidth: 2,
+                backgroundColor: AppColors.purpleColor,
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppColors.purpleBorderColor,
+                    offset: Offset(2, 2),
+                    blurRadius: 0,
+                  ),
+                ],
+                vertical: 6,
+                onPressButton: () => context.push('/teacher_edit_schedule'),
+                child: const Text(
+                  'Programımı Düzenle',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: 'Sora',
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 

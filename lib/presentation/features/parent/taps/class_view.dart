@@ -3,8 +3,11 @@ import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/class_feed_model.dart';
 import 'package:lala/core/models/class_homework_model.dart';
+import 'package:lala/presentation/view_models/class_view_model.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/student_selector_widget.dart';
+import 'package:lala/presentation/widgets/dialogs/join_class_dialog.dart';
+import 'package:provider/provider.dart';
 
 class ParentClassView extends StatefulWidget {
   const ParentClassView({super.key});
@@ -21,81 +24,18 @@ class _ParentClassViewState extends State<ParentClassView> {
     (name: 'Ahmet Yılmaz', grade: '2. Sınıf B Şubesi', avatar: 'A'),
   ];
 
-  static const Map<int, List<ClassHomeworkModel>> _studentHomeworks = {
-    0: [
-      ClassHomeworkModel(
-        id: 'h1',
-        courseName: '📐 Matematik',
-        description: 'Kesirler - Sayfa 42-45 Alıştırmaları',
-        dueDate: 'Yarın',
-        isCompleted: true,
-      ),
-      ClassHomeworkModel(
-        id: 'h2',
-        courseName: '📖 Türkçe',
-        description: 'Paragrafta Anlam Metni & 5 Soru',
-        dueDate: 'Yarın',
-        isCompleted: false,
-      ),
-      ClassHomeworkModel(
-        id: 'h3',
-        courseName: '🧪 Fen Bilimleri',
-        description: 'Kuvvet ve Mıknatıs Deney Hazırlığı',
-        dueDate: 'Cuma',
-        isCompleted: false,
-      ),
-    ],
-    1: [
-      ClassHomeworkModel(
-        id: 'h4',
-        courseName: '🏫 Hayat Bilgisi',
-        description: 'Okulumuzda Hayat Görsel Çalışması',
-        dueDate: 'Yarın',
-        isCompleted: true,
-      ),
-      ClassHomeworkModel(
-        id: 'h5',
-        courseName: '📐 Matematik',
-        description: 'Ritmik Sayma Etkinlik Yaprağı',
-        dueDate: 'Yarın',
-        isCompleted: false,
-      ),
-    ],
-  };
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadClassForCurrentStudent();
+    });
+  }
 
-  static const Map<int, List<ClassFeedModel>> _studentFeeds = {
-    0: [
-      ClassFeedModel(
-        id: 'f1',
-        title: 'Müze Gezisi ve İzin Belgeleri',
-        content: 'Değerli velilerimiz, Perşembe günü yapacağımız bilim müzesi gezisi için izin belgelerini yarın okula göndermenizi rica ederiz.',
-        teacherName: 'Canan Arslan',
-        teacherBranch: 'Sınıf Öğretmeni',
-        date: '22 Kasım 2026',
-        commentCount: 4,
-      ),
-      ClassFeedModel(
-        id: 'f2',
-        title: 'Matematik Ödev Çözüm Örneği',
-        content: 'Kesirlerle toplama alıştırmalarında zorlanan öğrencilerimiz için örnek çözümlü adım adım şablon hazırlanmıştır.',
-        teacherName: 'Ahmet Yılmaz',
-        teacherBranch: 'Matematik Öğretmeni',
-        date: '21 Kasım 2026',
-        commentCount: 7,
-      ),
-    ],
-    1: [
-      ClassFeedModel(
-        id: 'f3',
-        title: '2-B Sınıf İçi Etkinlik Hatırlatması',
-        content: 'Sevgili veliler, yarınki Hayat Bilgisi dersimiz için öğrencilerimizin yanlarında kuru boyalarını getirmeleri gerekmektedir.',
-        teacherName: 'Canan Arslan',
-        teacherBranch: 'Sınıf Öğretmeni',
-        date: '22 Kasım 2026',
-        commentCount: 2,
-      ),
-    ],
-  };
+  void _loadClassForCurrentStudent() {
+    final classId = _selectedStudentIndex == 0 ? '4-A' : '2-B';
+    context.read<ClassViewModel>().selectClass(classId);
+  }
 
   static const Map<int, List<(String name, String branch, String meetingHours)>>
   _studentTeachers = {
@@ -114,8 +54,9 @@ class _ParentClassViewState extends State<ParentClassView> {
   @override
   Widget build(BuildContext context) {
     final student = _students[_selectedStudentIndex];
-    final homeworks = _studentHomeworks[_selectedStudentIndex] ?? [];
-    final feeds = _studentFeeds[_selectedStudentIndex] ?? [];
+    final classVm = context.watch<ClassViewModel>();
+    final homeworks = classVm.state.homeworks;
+    final feeds = classVm.state.feeds;
     final teachers = _studentTeachers[_selectedStudentIndex] ?? [];
 
     return Scaffold(
@@ -128,20 +69,54 @@ class _ParentClassViewState extends State<ParentClassView> {
             children: [
               // Öğrenci Seçici (Multi-Child Selector Bar)
 
-              Row(children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 8),
-                  child: Text(
-                    'Öğrenci seçimi',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'Sora',
-                      color: Colors.black87,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Öğrenci Seçimi',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Sora',
+                        color: Colors.black87,
+                      ),
                     ),
-                  ),
+                    CustomButton(
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      borderRadius: 14,
+                      borderColor: AppColors.secondaryColor,
+                      borderWidth: 2,
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.secondaryColor,
+                      vertical: 4,
+                      horizontal: 10,
+                      onPressButton: () async {
+                        final joined = await JoinClassDialog.show(context);
+                        if (joined == true && mounted) {
+                          _loadClassForCurrentStudent();
+                        }
+                      },
+                      child: const Row(
+                        children: [
+                          Icon(Icons.vpn_key_rounded, size: 14, color: AppColors.secondaryColor),
+                          SizedBox(width: 4),
+                          Text(
+                            'Davet Kodu Gir',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Sora',
+                              color: AppColors.secondaryColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-               ]
               ),
               StudentSelectorWidget(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -151,6 +126,7 @@ class _ParentClassViewState extends State<ParentClassView> {
                   setState(() {
                     _selectedStudentIndex = index;
                   });
+                  _loadClassForCurrentStudent();
                 },
               ),
               const SizedBox(height: 16),

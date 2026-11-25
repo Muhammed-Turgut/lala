@@ -33,4 +33,26 @@ class ParentPreferenceModel {
       biometricLockEnabled: biometricLockEnabled ?? this.biometricLockEnabled,
     );
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'smartBagNotification': smartBagNotification,
+      'attendanceInstantAlert': attendanceInstantAlert,
+      'quietHoursEnabled': quietHoursEnabled,
+      'quietHoursStart': quietHoursStart,
+      'quietHoursEnd': quietHoursEnd,
+      'biometricLockEnabled': biometricLockEnabled,
+    };
+  }
+
+  factory ParentPreferenceModel.fromMap(Map<String, dynamic> map) {
+    return ParentPreferenceModel(
+      smartBagNotification: map['smartBagNotification'] as bool? ?? true,
+      attendanceInstantAlert: map['attendanceInstantAlert'] as bool? ?? true,
+      quietHoursEnabled: map['quietHoursEnabled'] as bool? ?? true,
+      quietHoursStart: map['quietHoursStart'] as String? ?? '21:00',
+      quietHoursEnd: map['quietHoursEnd'] as String? ?? '07:00',
+      biometricLockEnabled: map['biometricLockEnabled'] as bool? ?? false,
+    );
+  }
 }

@@ -12,6 +12,7 @@ import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_switch.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
+import 'package:lala/presentation/widgets/common/delete_account_dialog.dart';
 import 'package:provider/provider.dart';
 
 class ParentProfileView extends StatefulWidget {
@@ -253,115 +254,7 @@ class _ParentProfileViewState extends State<ParentProfileView> {
   }
 
   Future<void> _showDeleteConfirmationDialog(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: AppColors.scaffoldColor,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Hesabı Kaldır',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Sora',
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: Image.asset(
-                  AppAssets.deleteAccountDialogImage,
-                  height: 140,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Hesabınızı kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'Sora',
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: CustomButton(
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.borderColor,
-                          blurRadius: 0,
-                          offset: Offset(4, 2),
-                        ),
-                      ],
-                      width: double.infinity,
-                      borderRadius: 16,
-                      borderColor: AppColors.borderColor,
-                      borderWidth: 3,
-                      backgroundColor: AppColors.inactiveBorder,
-                      vertical: 12,
-                      onPressButton: () =>
-                          Navigator.of(dialogContext).pop(false),
-                      child: const Text(
-                        'Vazgeç',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: AppColors.borderColor,
-                          fontFamily: 'Sora',
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: CustomButton(
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.activeBorderColor,
-                          blurRadius: 0,
-                          offset: Offset(4, 2),
-                        ),
-                      ],
-                      width: double.infinity,
-                      borderRadius: 16,
-                      borderColor: AppColors.activeBorderColor,
-                      borderWidth: 3,
-                      backgroundColor: AppColors.secondaryColor,
-                      vertical: 12,
-                      onPressButton: () =>
-                          Navigator.of(dialogContext).pop(true),
-                      child: const Text(
-                        'Sil',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.white,
-                          fontFamily: 'Sora',
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final confirmed = await DeleteAccountDialog.show(context);
 
     if (confirmed == true && context.mounted) {
       try {

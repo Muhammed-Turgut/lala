@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/schedule_item_model.dart';
+import 'package:lala/presentation/widgets/common/day_selector_widget.dart';
 import 'package:lala/presentation/widgets/common/student_selector_widget.dart';
 import 'package:lala/presentation/widgets/home/schedule_card_widget.dart';
 
@@ -19,14 +20,6 @@ class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
   static const _students = [
     (name: 'Zeynep Yılmaz', grade: '4. Sınıf A Şubesi', avatar: 'Z'),
     (name: 'Ahmet Yılmaz', grade: '2. Sınıf B Şubesi', avatar: 'A'),
-  ];
-
-  static const _days = [
-    (name: 'Pazartesi', short: 'Pzt'),
-    (name: 'Salı', short: 'Sal'),
-    (name: 'Çarşamba', short: 'Çar'),
-    (name: 'Perşembe', short: 'Per'),
-    (name: 'Cuma', short: 'Cum'),
   ];
 
   // Öğrenci index -> Gün index -> Ders Listesi
@@ -367,63 +360,13 @@ class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
         const SizedBox(height: 12),
 
         // Gün Seçici (Day Selector Tabs)
-        SizedBox(
-          height: 42,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: _days.length,
-            itemBuilder: (context, index) {
-              final day = _days[index];
-              final isSelected = index == _selectedDayIndex;
-              return GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _selectedDayIndex = index;
-                  });
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: const EdgeInsets.only(right: 8, bottom: 2, top: 2),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.secondaryColor
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.activeBorderColor
-                          : AppColors.borderColor,
-                      width: isSelected ? 3 : 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isSelected
-                            ? AppColors.activeBorderColor
-                            : AppColors.borderColor,
-                        offset: const Offset(2, 2),
-                        blurRadius: 0,
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: Text(
-                      day.short,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        fontFamily: 'Sora',
-                        color: isSelected ? Colors.white : Colors.black87,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
+        DaySelectorWidget(
+          selectedIndex: _selectedDayIndex,
+          onDaySelected: (index) {
+            setState(() {
+              _selectedDayIndex = index;
+            });
+          },
         ),
         const SizedBox(height: 14),
 

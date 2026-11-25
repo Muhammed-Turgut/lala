@@ -42,6 +42,7 @@ sahip olduğu anlamına gelmez.
   alacak günlük/haftalık ders programı alanı. Velilerin çocuklarının günlük ders
   akışını takip edebileceği, öğretmenlerin ise gün içindeki ders saatlerini ve
   ilgili sınıflarını görüntüleyebileceği modül.
+- **Öğretimi Zenginleştir:** Sesle hızlı ders notu alma (yapılandırılmış not ve sonraki dersin plan önerisi) ve kazanıma göre öğretmen onaylı soru varyasyonları üreten yapay zekâ soru bankası desteği.
 
 ### Veli Ana Sayfası ve Kazanım / İlerleme Akışı (Detaylı Tasarım)
 
@@ -113,8 +114,173 @@ Veli Profil sekmesinde (`ParentProfileView`) yer alan modüller şu yapıya sahi
 
 Öğretmen Profil sekmesinde (`TeacherProfileView`) yer alan modüller şu yapıya sahiptir:
 - **Öğretmen Profil Kartı:** Öğretmen avatarı, adı soyadı (*Canan Arslan*), branşı (*Sınıf Öğretmeni*) ve okul bilgisi.
+- **Sorumlu Olunan Sınıflar & Ders Programı Yönetimi (`_buildScheduleManagementSection`):** Öğretmenin ders verdiği sınıfların listelenmesi, velilerin öğrencilerini bağlaması için sınıfa özel katılım kodu (`LL-4A-9482`) üretilmesi ve müstakil ders programı düzenleme ekranı yönlendirmesi.
+- **Ders Programı Düzenleme Ekranı (`TeacherEditScheduleView`):** Öğretmenin Pazartesi - Cuma gün bazlı ders saatlerini, sınıfı, dersliği ve konu kazanımlarını ekleyip güncelleyebileceği neobrutalist yönetim ekranı (`CustomBackButton`, `CustomTextField`, `CustomButton`).
 - **Veli Görüşme Saatleri Ayarı:** Velilerin randevu alabileceği haftalık uygun görüşme gün ve saatlerinin belirlenmesi.
 - **Bildirim & Hesabım İşlemleri:** Sessiz saatler ayarı, şifre güncelleme, destek ve Güvenli Çıkış Yap düğmesi (`CustomButton`).
+
+### Öğretimi Zenginleştir (Yapay Zekâ Destekli Öğretmen Modülü)
+
+Öğretmenin ders hazırlığını ve ders sonu değerlendirme yükünü hafifletmek için tasarlanan yapay zekâ asistanı modülleri:
+- **Sesle Not Alma:** Öğretmen ders sonunda 20 saniye konuşur (*"bugün şu konuda zorlandılar"*), uygulama bunu yapılandırılmış nota ve bir sonraki dersin plan önerisine çevirir.
+- **Soru Bankası Üreticisi:** Öğretmen bir kazanım seçer, farklı zorlukta soru varyasyonları üretilir, sonra öğretmen onaylar. Yapay zekâ taslağı yazar, karar öğretmende kalır.
+
+## Firebase İlişkisel Veri Mimarisi ve Koleksiyon Şemaları (Firestore Database Schema)
+
+Geliştiricinin Firestore tarafında veri tabanı mimarisini inşa edebilmesi için tüm ekranların veri yapıları, ilişkileri (foreign key / references) ve koleksiyon detayları aşağıda tanımlanmıştır:
+
+### 1. `parents` (Veli Koleksiyonu)
+- **Path:** `/parents/{parentId}`
+- **Alanlar:**
+  - `uid`: `string` (Firebase Auth UID)
+  - `name`: `string` ("Zeynep Yılmaz")
+  - `email`: `string` ("zeynep.yilmaz@gmail.com")
+  - `phone`: `string` ("05551112233")
+  - `childrenIds`: `Array<string>` (Öğrenci ID referansları `["student_zeynep_1", "student_ahmet_2"]`)
+  - `preferences`: `Map`
+    - `smartBagNotification`: `bool` (true)
+    - `attendanceInstantAlert`: `bool` (true)
+    - `quietHoursEnabled`: `bool` (true)
+  - `createdAt`: `Timestamp`
+
+### 2. `teachers` (Öğretmen Koleksiyonu)
+- **Path:** `/teachers/{teacherId}`
+- **Alanlar:**
+  - `uid`: `string` (Firebase Auth UID)
+  - `name`: `string` ("Canan Arslan")
+  - `email`: `string` ("canan.arslan@okul.k12.tr")
+  - `phone`: `string` ("05554445566")
+  - `branch`: `string` ("Sınıf Öğretmeni (4-A)")
+  - `schoolName`: `string` ("Atatürk İlkokulu")
+  - `assignedClassIds`: `Array<string>` (`["class_4a", "class_2b", "class_3c"]`)
+  - `consultationDays`: `string` ("Salı & Perşembe")
+  - `consultationHours`: `string` ("14:30 - 15:30")
+  - `preferences`: `Map`
+    - `quietHoursEnabled`: `bool` (true)
+    - `lessonReminderEnabled`: `bool` (true)
+    - `smartBagAlertEnabled`: `bool` (true)
+  - `createdAt`: `Timestamp`
+
+### 3. `classes` (Sınıflar Koleksiyonu)
+- **Path:** `/classes/{classId}`
+- **Alanlar:**
+  - `classId`: `string` ("class_4a")
+  - `className`: `string` ("4-A Sınıfı")
+  - `grade`: `int` (4)
+  - `branch`: `string` ("A")
+  - `schoolName`: `string` ("Atatürk İlkokulu")
+  - `mainTeacherId`: `string` (Ref: `teachers/{teacherId}`)
+  - `joinCode`: `string` ("LL-4A-9482")
+  - `studentCount`: `int` (24)
+
+### 4. `students` (Öğrenciler Koleksiyonu)
+- **Path:** `/students/{studentId}`
+- **Alanlar:**
+  - `studentId`: `string` ("student_zeynep_1")
+  - `name`: `string` ("Zeynep Yılmaz")
+  - `classId`: `string` (Ref: `classes/{classId}`)
+  - `parentIds`: `Array<string>` (Ref: `parents/{parentId}`)
+  - `healthNote`: `string` ("Fıstık Alerjisi var")
+  - `avatar`: `string` ("Z")
+
+### 5. `schedules` (Ders Programı Koleksiyonu)
+- **Path:** `/schedules/{scheduleId}`
+- **Alanlar:**
+  - `scheduleId`: `string` ("sch_101")
+  - `teacherId`: `string` (Ref: `teachers/{teacherId}`)
+  - `classId`: `string` (Ref: `classes/{classId}`)
+  - `className`: `string` ("4-A Sınıfı")
+  - `courseName`: `string` ("Matematik")
+  - `topicTitle`: `string` ("Kesirlerle İşlemler")
+  - `dayIndex`: `int` (0: Pazartesi .. 4: Cuma)
+  - `startTime`: `string` ("08:30")
+  - `endTime`: `string` ("09:10")
+  - `classroom`: `string` ("Derslik 102")
+  - `status`: `string` ("completed" | "active" | "upcoming")
+
+### 6. `attendances` (Yoklama Kayıtları Koleksiyonu)
+- **Path:** `/attendances/{attendanceId}`
+- **Alanlar:**
+  - `attendanceId`: `string` ("att_20261124_4a")
+  - `classId`: `string` (Ref: `classes/{classId}`)
+  - `teacherId`: `string` (Ref: `teachers/{teacherId}`)
+  - `courseName`: `string` ("Matematik")
+  - `date`: `Timestamp`
+  - `records`: `Array<Map>`
+    - `studentId`: `string` (Ref: `students/{studentId}`)
+    - `studentName`: `string` ("Ahmet Yılmaz")
+    - `status`: `string` ("VAR" | "YOK" | "İZİNLİ")
+  - `summary`: `Map`
+    - `total`: `int` (24)
+    - `present`: `int` (22)
+    - `absent`: `int` (1)
+    - `permitted`: `int` (1)
+  - `notificationSent`: `bool` (true)
+
+### 7. `homeworks` (Karatahta Ödev Panosu Koleksiyonu)
+- **Path:** `/homeworks/{homeworkId}`
+- **Alanlar:**
+  - `homeworkId`: `string` ("hw_401")
+  - `classId`: `string` (Ref: `classes/{classId}`)
+  - `teacherId`: `string` (Ref: `teachers/{teacherId}`)
+  - `courseName`: `string` ("Matematik")
+  - `title`: `string` ("Sayfa 42 Problem Çözümü")
+  - `description`: `string` ("Problem 1-5 tebeşir çözümleri inceleyin")
+  - `dueDate`: `Timestamp`
+  - `isCompleted`: `bool`
+
+### 8. `class_feeds` (Sınıf Duyuru ve Çözümlü Soru Akışı Koleksiyonu)
+- **Path:** `/class_feeds/{feedId}`
+- **Alanlar:**
+  - `feedId`: `string` ("feed_501")
+  - `classId`: `string` (Ref: `classes/{classId}`)
+  - `teacherId`: `string` (Ref: `teachers/{teacherId}`)
+  - `type`: `string` ("announcement" | "homework_solution" | "event")
+  - `title`: `string` ("Matematik Çözümlü Örnekler Yayınlandı")
+  - `content`: `string` ("Bugünkü derste çözdüğümüz kesir problemleri ektedir.")
+  - `imageUrl`: `string?`
+  - `createdAt`: `Timestamp`
+
+### 9. `competencies` (Kazanım ve İlerleme Takibi Koleksiyonu)
+- **Path:** `/competencies/{competencyId}`
+- **Alanlar:**
+  - `competencyId`: `string` ("comp_601")
+  - `studentId`: `string` (Ref: `students/{studentId}`)
+  - `courseName`: `string` ("Matematik")
+  - `completionPercentage`: `double` (80.0)
+  - `topics`: `Array<Map>`
+    - `topicName`: `string` ("Kesirlerle İşlemler")
+    - `percentage`: `double` (80.0)
+    - `needsSupport`: `bool` (true)
+    - `teacherAdvice`: `string` ("Pay eşitleme konusuna evde tekrar edilmeli.")
+
+### 10. `chats` & `messages` (Mesajlaşma Koleksiyonları)
+- **`chats` Koleksiyonu Path:** `/chats/{chatId}`
+  - `chatId`: `string` ("chat_teacher1_parent1")
+  - `type`: `string` ("individual" | "class_group" | "announcement")
+  - `participants`: `Array<string>` (Kullanıcı UID'leri `["uid_teacher_1", "uid_parent_1"]`)
+  - `lastMessage`: `string` ("Yarınki gezi için muvafakatname getirmeyi unutmayın.")
+  - `lastMessageTimestamp`: `Timestamp`
+  - `unreadCount`: `Map<string, int>` (`{"uid_parent_1": 2}`)
+- **`messages` Alt Koleksiyonu Path:** `/chats/{chatId}/messages/{messageId}`
+  - `messageId`: `string`
+  - `senderId`: `string`
+  - `senderName`: `string` ("Canan Arslan")
+  - `senderAvatar`: `string`
+  - `text`: `string`
+  - `timestamp`: `Timestamp`
+  - `isTeacher`: `bool`
+
+### 11. `notifications` (Bildirim Paneli Koleksiyonu)
+- **Path:** `/notifications/{notificationId}`
+- **Alanlar:**
+  - `notificationId`: `string`
+  - `recipientId`: `string` (Ref: `parents/{parentId}` veya `teachers/{teacherId}`)
+  - `title`: `string` ("Anlık Devamsızlık Bildirimi")
+  - `body`: `string` ("Öğrenciniz Zeynep Yılmaz 1. derse katılamadı.")
+  - `type`: `string` ("attendance_alert" | "smart_bag" | "homework" | "message")
+  - `isRead`: `bool` (false)
+  - `createdAt`: `Timestamp`
 
 ## Rakip ve Dünya Standartları Analizi (ClassDojo, ParentSquare, Bloomz, E-Okul VBS)
 

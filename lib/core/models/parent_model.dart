@@ -17,6 +17,26 @@ class ParentModel {
   final List<String> childUids;
   final DateTime createdAt;
 
+  ParentModel copyWith({
+    String? uid,
+    String? firstName,
+    String? lastName,
+    String? email,
+    DateTime? createdAt,
+    String? phoneNumber,
+    List<String>? childUids,
+  }) {
+    return ParentModel(
+      uid: uid ?? this.uid,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      email: email ?? this.email,
+      createdAt: createdAt ?? this.createdAt,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+      childUids: childUids ?? this.childUids,
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'uid': uid,

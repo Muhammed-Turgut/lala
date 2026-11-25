@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_notification_icon.dart';
 import 'package:lala/presentation/widgets/home/teacher_schedule_section_widget.dart';
+import 'package:provider/provider.dart';
 
 class TeacherMainView extends StatefulWidget {
   const TeacherMainView({super.key});
@@ -49,6 +51,12 @@ class _TeacherMainViewState extends State<TeacherMainView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        context.read<TeacherProfileViewModel>().listenToProfile(user.uid);
+      }
+    });
     _postTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!_postPageController.hasClients) return;
       final nextIndex = (_currentPostIndex + 1) % _teacherPosts.length;
@@ -162,8 +170,11 @@ class _TeacherMainViewState extends State<TeacherMainView> {
   }
 
   Widget _buildHeaderMainBar() {
+    final profileVm = context.watch<TeacherProfileViewModel>();
     final user = FirebaseAuth.instance.currentUser;
-    final name = user?.displayName ?? 'Canan Arslan';
+    final name = profileVm.state.displayName.isNotEmpty
+        ? profileVm.state.displayName
+        : (user?.displayName ?? user?.email?.split('@').first ?? 'Öğretmenim');
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,

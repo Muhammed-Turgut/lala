@@ -14,6 +14,11 @@ void main() {
         phoneNumber: '5551234567',
         schoolName: 'Lala School',
         subject: 'Mathematics',
+        title: 'Matematik Öğretmeni',
+        photoUrl: 'https://example.com/avatar.png',
+        consultationDays: 'Salı & Perşembe',
+        consultationHours: '14:30 - 15:30',
+        classIds: const ['4-A', '2-B'],
         createdAt: DateTime.utc(2026, 11, 21),
       );
 

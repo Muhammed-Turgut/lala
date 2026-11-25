@@ -1,13 +1,23 @@
 import 'dart:ui';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/class_feed_model.dart';
+import 'package:lala/core/models/class_gallery_item_model.dart';
 import 'package:lala/core/models/class_homework_model.dart';
+import 'package:lala/core/models/class_model.dart';
+import 'package:lala/core/models/student_model.dart';
+import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
+import 'package:lala/presentation/widgets/dialogs/add_student_dialog.dart';
+import 'package:lala/presentation/widgets/dialogs/create_class_dialog.dart';
+import 'package:provider/provider.dart';
 
 class TeacherClassesView extends StatefulWidget {
   const TeacherClassesView({super.key});
@@ -17,187 +27,17 @@ class TeacherClassesView extends StatefulWidget {
 }
 
 class _TeacherClassesViewState extends State<TeacherClassesView> {
-  int _selectedClassIndex = 0;
-
-  static const List<({String name, String grade, String studentCount})>
-      _teacherClasses = [
-    (name: '4-A Sınıfı', grade: 'Sınıf Öğretmenliği', studentCount: '24 Öğrenci'),
-    (name: '2-B Matematik', grade: 'Ders Öğretmeni', studentCount: '20 Öğrenci'),
-    (name: '3-C Matematik', grade: 'Ders Öğretmeni', studentCount: '22 Öğrenci'),
-  ];
-
-  late Map<int, List<ClassHomeworkModel>> _classHomeworks;
-  late Map<int, List<ClassFeedModel>> _classFeeds;
-
   @override
   void initState() {
     super.initState();
-    _classHomeworks = {
-      0: [
-        const ClassHomeworkModel(
-          id: 'th1',
-          courseName: '📐 Matematik',
-          description: 'Kesirler - Sayfa 42-45 Alıştırmaları',
-          dueDate: 'Yarın',
-          isCompleted: true,
-        ),
-        const ClassHomeworkModel(
-          id: 'th2',
-          courseName: '📖 Türkçe',
-          description: 'Okuma Parçası Soruları - Sayfa 18',
-          dueDate: 'Cuma',
-          isCompleted: false,
-        ),
-      ],
-      1: [
-        const ClassHomeworkModel(
-          id: 'th3',
-          courseName: '📐 Matematik',
-          description: 'Çarpım Tablosu Tekrar Çalışması',
-          dueDate: 'Pazartesi',
-          isCompleted: false,
-        ),
-      ],
-      2: [],
-    };
-
-    _classFeeds = {
-      0: [
-        const ClassFeedModel(
-          id: 'tf1',
-          title: 'Müze Gezisi Veli İzin Formları',
-          content:
-              'Değerli velilerimiz, müze gezisi izin belgelerini en geç cuma gününe kadar tamamlayıp iletmenizi rica ederim.',
-          teacherName: 'Canan Arslan',
-          teacherBranch: 'Sınıf Öğretmeni',
-          date: '2 saat önce',
-          commentCount: 5,
-        ),
-        const ClassFeedModel(
-          id: 'tf2',
-          title: 'Kesirlerle İşlemler Çözüm Örneği',
-          content:
-              'Kesirlerde toplama alıştırmalarında zorlanan öğrenciler için adım adım çözüm örneği hazırlanmıştır.',
-          teacherName: 'Canan Arslan',
-          teacherBranch: 'Sınıf Öğretmeni',
-          date: 'Dün',
-          commentCount: 3,
-        ),
-      ],
-      1: [
-        const ClassFeedModel(
-          id: 'tf3',
-          title: '2-B Ritmik Saymalar Etkinliği',
-          content:
-              'Sevgili veliler, yarınki Matematik dersimiz için boya kalemlerini hazırlamanızı rica ederim.',
-          teacherName: 'Canan Arslan',
-          teacherBranch: 'Ders Öğretmeni',
-          date: 'Dün',
-          commentCount: 2,
-        ),
-      ],
-      2: [],
-    };
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        context.read<TeacherProfileViewModel>().listenToProfile(user.uid);
+        context.read<ClassViewModel>().loadTeacherClasses(user.uid);
+      }
+    });
   }
-
-  static const Map<
-          int,
-          List<
-              ({
-                String studentName,
-                String parentName,
-                String avatar,
-                bool isAbsentToday
-              })>> _classStudents = {
-    0: [
-      (
-        studentName: 'Zeynep Yılmaz',
-        parentName: 'Ayşe Yılmaz',
-        avatar: 'Z',
-        isAbsentToday: false
-      ),
-      (
-        studentName: 'Ali Demir',
-        parentName: 'Mehmet Demir',
-        avatar: 'A',
-        isAbsentToday: true
-      ),
-      (
-        studentName: 'Can Öztürk',
-        parentName: 'Fatma Öztürk',
-        avatar: 'C',
-        isAbsentToday: false
-      ),
-    ],
-    1: [
-      (
-        studentName: 'Ahmet Kaya',
-        parentName: 'Selin Kaya',
-        avatar: 'A',
-        isAbsentToday: false
-      ),
-      (
-        studentName: 'Elif Şahin',
-        parentName: 'Hasan Şahin',
-        avatar: 'E',
-        isAbsentToday: false
-      ),
-    ],
-    2: [
-      (
-        studentName: 'Emre Çelik',
-        parentName: 'Deniz Çelik',
-        avatar: 'E',
-        isAbsentToday: false
-      ),
-    ],
-  };
-
-  static const Map<
-          int,
-          List<
-              ({
-                String id,
-                String title,
-                String date,
-                String imageAsset
-              })>> _classGalleries = {
-    0: [
-      (
-        id: 'g1',
-        title: 'Müze Gezisi Hatırası',
-        date: '22 Kasım 2026',
-        imageAsset: AppAssets.schoolImage1,
-      ),
-      (
-        id: 'g2',
-        title: 'Sınıf İçi Veli Buluşması',
-        date: '20 Kasım 2026',
-        imageAsset: AppAssets.schoolImage2,
-      ),
-      (
-        id: 'g3',
-        title: 'Matematik Deneme Sınavı',
-        date: '18 Kasım 2026',
-        imageAsset: AppAssets.schoolImage3,
-      ),
-    ],
-    1: [
-      (
-        id: 'g4',
-        title: 'Ritmik Sayma Etkinliği',
-        date: '21 Kasım 2026',
-        imageAsset: AppAssets.schoolImage4,
-      ),
-      (
-        id: 'g5',
-        title: 'Akıl Oyunları Dersi',
-        date: '19 Kasım 2026',
-        imageAsset: AppAssets.schoolImage5,
-      ),
-    ],
-    2: [],
-  };
 
   void _showEditHomeworkBottomSheet(
       BuildContext context, ClassHomeworkModel? homework) {
@@ -276,16 +116,25 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                     if (homework != null) ...[
                       Expanded(
                         child: CustomButton(
-                          onPressButton: () {
-                            setState(() {
-                              _classHomeworks[_selectedClassIndex]
-                                  ?.removeWhere((item) => item.id == homework.id);
-                            });
-                            Navigator.pop(bottomSheetContext);
-                            CommonMessageBar.showError(
-                              context,
-                              'Ödev başarıyla silindi.',
-                            );
+                          onPressButton: () async {
+                            final classId = context
+                                    .read<ClassViewModel>()
+                                    .state
+                                    .selectedClassId ??
+                                '';
+                            await context.read<ClassViewModel>().deleteHomework(
+                                  classId: classId,
+                                  homeworkId: homework.id,
+                                );
+                            if (bottomSheetContext.mounted) {
+                              Navigator.pop(bottomSheetContext);
+                            }
+                            if (context.mounted) {
+                              CommonMessageBar.showError(
+                                context,
+                                'Ödev başarıyla silindi.',
+                              );
+                            }
                           },
                           height: 44,
                           backgroundColor: Colors.white,
@@ -306,7 +155,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                     ],
                     Expanded(
                       child: CustomButton(
-                        onPressButton: () {
+                        onPressButton: () async {
                           final course = courseController.text.trim();
                           final desc = descController.text.trim();
                           final due = dueDateController.text.trim();
@@ -319,41 +168,46 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                             return;
                           }
 
-                          setState(() {
-                            final currentList =
-                                _classHomeworks[_selectedClassIndex] ?? [];
-                            if (homework == null) {
-                              currentList.add(
-                                ClassHomeworkModel(
-                                  id: DateTime.now().millisecondsSinceEpoch.toString(),
-                                  courseName: course,
-                                  description: desc,
-                                  dueDate: due.isEmpty ? 'Yarın' : due,
-                                ),
-                              );
-                            } else {
-                              final index = currentList
-                                  .indexWhere((item) => item.id == homework.id);
-                              if (index != -1) {
-                                currentList[index] = ClassHomeworkModel(
-                                  id: homework.id,
-                                  courseName: course,
-                                  description: desc,
-                                  dueDate: due.isEmpty ? 'Yarın' : due,
-                                  isCompleted: homework.isCompleted,
-                                );
-                              }
-                            }
-                            _classHomeworks[_selectedClassIndex] = currentList;
-                          });
+                          final user = FirebaseAuth.instance.currentUser;
+                          final classId = context
+                                  .read<ClassViewModel>()
+                                  .state
+                                  .selectedClassId ??
+                              '';
 
-                          Navigator.pop(bottomSheetContext);
-                          CommonMessageBar.showError(
-                            context,
-                            homework == null
-                                ? 'Yeni ödev başarıyla yayınlandı.'
-                                : 'Ödev bilgileri güncellendi.',
-                          );
+                          if (homework == null) {
+                            if (user != null) {
+                              await context.read<ClassViewModel>().addHomework(
+                                    classId: classId,
+                                    courseName: course,
+                                    description: desc,
+                                    dueDate: due.isEmpty ? 'Yarın' : due,
+                                    teacherUid: user.uid,
+                                  );
+                            }
+                          } else {
+                            final updated = homework.copyWith(
+                              courseName: course,
+                              description: desc,
+                              dueDate: due.isEmpty ? 'Yarın' : due,
+                            );
+                            await context.read<ClassViewModel>().updateHomework(
+                                  classId: classId,
+                                  homework: updated,
+                                );
+                          }
+
+                          if (bottomSheetContext.mounted) {
+                            Navigator.pop(bottomSheetContext);
+                          }
+                          if (context.mounted) {
+                            CommonMessageBar.showError(
+                              context,
+                              homework == null
+                                  ? 'Yeni ödev başarıyla yayınlandı.'
+                                  : 'Ödev bilgileri güncellendi.',
+                            );
+                          }
                         },
                         height: 44,
                         backgroundColor: AppColors.secondaryColor,
@@ -449,16 +303,25 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                     if (feed != null) ...[
                       Expanded(
                         child: CustomButton(
-                          onPressButton: () {
-                            setState(() {
-                              _classFeeds[_selectedClassIndex]
-                                  ?.removeWhere((item) => item.id == feed.id);
-                            });
-                            Navigator.pop(bottomSheetContext);
-                            CommonMessageBar.showError(
-                              context,
-                              'Duyuru başarıyla silindi.',
-                            );
+                          onPressButton: () async {
+                            final classId = context
+                                    .read<ClassViewModel>()
+                                    .state
+                                    .selectedClassId ??
+                                '';
+                            await context.read<ClassViewModel>().deleteFeed(
+                                  classId: classId,
+                                  feedId: feed.id,
+                                );
+                            if (bottomSheetContext.mounted) {
+                              Navigator.pop(bottomSheetContext);
+                            }
+                            if (context.mounted) {
+                              CommonMessageBar.showError(
+                                context,
+                                'Duyuru başarıyla silindi.',
+                              );
+                            }
                           },
                           height: 44,
                           backgroundColor: Colors.white,
@@ -479,7 +342,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                     ],
                     Expanded(
                       child: CustomButton(
-                        onPressButton: () {
+                        onPressButton: () async {
                           final title = titleController.text.trim();
                           final content = contentController.text.trim();
 
@@ -491,46 +354,47 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                             return;
                           }
 
-                          setState(() {
-                            final currentList =
-                                _classFeeds[_selectedClassIndex] ?? [];
-                            if (feed == null) {
-                              currentList.insert(
-                                0,
-                                ClassFeedModel(
-                                  id: DateTime.now().millisecondsSinceEpoch.toString(),
-                                  title: title,
-                                  content: content,
-                                  teacherName: 'Canan Arslan',
-                                  teacherBranch: _teacherClasses[_selectedClassIndex].grade,
-                                  date: 'Az önce',
-                                ),
-                              );
-                            } else {
-                              final index = currentList
-                                  .indexWhere((item) => item.id == feed.id);
-                              if (index != -1) {
-                                currentList[index] = ClassFeedModel(
-                                  id: feed.id,
-                                  title: title,
-                                  content: content,
-                                  teacherName: feed.teacherName,
-                                  teacherBranch: feed.teacherBranch,
-                                  date: feed.date,
-                                  commentCount: feed.commentCount,
-                                );
-                              }
-                            }
-                            _classFeeds[_selectedClassIndex] = currentList;
-                          });
+                          final user = FirebaseAuth.instance.currentUser;
+                          final teacher = context
+                              .read<TeacherProfileViewModel>()
+                              .state
+                              .teacher;
+                          final teacherName = teacher?.fullName.isNotEmpty == true
+                              ? teacher!.fullName
+                              : (user?.displayName ?? 'Öğretmen');
+                          final teacherBranch = teacher?.subject ??
+                              teacher?.title ??
+                              'Sınıf Öğretmeni';
+                          final classId = context
+                                  .read<ClassViewModel>()
+                                  .state
+                                  .selectedClassId ??
+                              '';
 
-                          Navigator.pop(bottomSheetContext);
-                          CommonMessageBar.showError(
-                            context,
-                            feed == null
-                                ? 'Yeni duyuru başarıyla yayınlandı.'
-                                : 'Duyuru bilgileri güncellendi.',
-                          );
+                          if (feed == null) {
+                            if (user != null) {
+                              await context.read<ClassViewModel>().addFeed(
+                                    classId: classId,
+                                    title: title,
+                                    content: content,
+                                    teacherName: teacherName,
+                                    teacherBranch: teacherBranch,
+                                    teacherUid: user.uid,
+                                  );
+                            }
+                          }
+
+                          if (bottomSheetContext.mounted) {
+                            Navigator.pop(bottomSheetContext);
+                          }
+                          if (context.mounted) {
+                            CommonMessageBar.showError(
+                              context,
+                              feed == null
+                                  ? 'Yeni duyuru başarıyla yayınlandı.'
+                                  : 'Duyuru bilgileri güncellendi.',
+                            );
+                          }
                         },
                         height: 44,
                         backgroundColor: AppColors.purpleColor,
@@ -557,13 +421,207 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
     );
   }
 
+  void _showAddGalleryPhotoBottomSheet(BuildContext context) {
+    final titleController = TextEditingController();
+    int selectedAssetIndex = 0;
+    final availableAssets = [
+      AppAssets.schoolImage1,
+      AppAssets.schoolImage2,
+      AppAssets.schoolImage3,
+      AppAssets.schoolImage4,
+      AppAssets.schoolImage5,
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (bottomSheetContext) {
+        return StatefulBuilder(
+          builder: (modalContext, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(bottomSheetContext).viewInsets.bottom,
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: const BoxDecoration(
+                  color: AppColors.scaffoldColor,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(24),
+                    topRight: Radius.circular(24),
+                  ),
+                  border: Border(
+                    top: BorderSide(color: AppColors.pinkBorderColor, width: 3),
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Sınıf Galerisine Fotoğraf Ekle',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: 'Sora',
+                            color: Colors.black87,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(bottomSheetContext),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    CustomTextField(
+                      controller: titleController,
+                      hintText: 'Fotoğraf Başlığı (Örn: Fen Dersi Deneyi)',
+                      labelText: 'Açıklama / Başlık',
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Görsel Seçimi',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Sora',
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 60,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: availableAssets.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (_, index) {
+                          final isSelected = selectedAssetIndex == index;
+                          return GestureDetector(
+                            onTap: () {
+                              setModalState(() {
+                                selectedAssetIndex = index;
+                              });
+                            },
+                            child: Container(
+                              width: 60,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? AppColors.pinkColor
+                                      : Colors.transparent,
+                                  width: 2.5,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.asset(
+                                  availableAssets[index],
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    CustomButton(
+                      onPressButton: () async {
+                        final title = titleController.text.trim();
+                        if (title.isEmpty) {
+                          CommonMessageBar.showError(
+                            context,
+                            'Lütfen fotoğraf başlığı giriniz.',
+                          );
+                          return;
+                        }
+
+                        final user = FirebaseAuth.instance.currentUser;
+                        final teacher = context
+                            .read<TeacherProfileViewModel>()
+                            .state
+                            .teacher;
+                        final teacherName = teacher?.fullName.isNotEmpty == true
+                            ? teacher!.fullName
+                            : (user?.displayName ?? 'Öğretmen');
+                        final teacherBranch = teacher?.subject ?? teacher?.title ?? 'Ders Öğretmeni';
+                        final classId = context
+                                .read<ClassViewModel>()
+                                .state
+                                .selectedClassId ??
+                            '';
+
+                        if (user != null) {
+                          await context.read<ClassViewModel>().addGalleryItem(
+                                classId: classId,
+                                imageUrl: availableAssets[selectedAssetIndex],
+                                teacherUid: user.uid,
+                                teacherName: teacherName,
+                                teacherBranch: teacherBranch,
+                                caption: title,
+                              );
+                        }
+
+                        if (bottomSheetContext.mounted) {
+                          Navigator.pop(bottomSheetContext);
+                        }
+                        if (context.mounted) {
+                          CommonMessageBar.showError(
+                            context,
+                            'Fotoğraf sınıf galerisine başarıyla eklendi.',
+                          );
+                        }
+                      },
+                      height: 44,
+                      backgroundColor: AppColors.pinkColor,
+                      borderColor: AppColors.pinkBorderColor,
+                      borderWidth: 2,
+                      child: const Text(
+                        'Fotoğrafı Yayınla',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'Sora',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final currentClass = _teacherClasses[_selectedClassIndex];
-    final homeworks = _classHomeworks[_selectedClassIndex] ?? [];
-    final feeds = _classFeeds[_selectedClassIndex] ?? [];
-    final students = _classStudents[_selectedClassIndex] ?? [];
-    final gallery = _classGalleries[_selectedClassIndex] ?? [];
+    final classVm = context.watch<ClassViewModel>();
+    final classes = classVm.state.classes;
+    final selectedClassId = classVm.state.selectedClassId;
+
+    final selectedClass = classes.cast<ClassModel?>().firstWhere(
+          (c) => c?.id == selectedClassId,
+          orElse: () => classes.isNotEmpty ? classes.first : null,
+        );
+
+    final homeworks = classVm.state.homeworks;
+    final feeds = classVm.state.feeds;
+    final gallery = classVm.state.gallery;
+    final students = classVm.state.students;
+
+    final className = selectedClass?.name ?? 'Sınıfım';
+    final studentCount = '${selectedClass?.studentCount ?? students.length} Öğrenci';
+    final inviteCode = selectedClass?.inviteCode ?? 'KOD-YOK';
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
@@ -588,16 +646,106 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
               const SizedBox(height: 12),
 
               // Sınıf Seçici Çipleri
-              _buildClassSelectorChips(),
+              _buildClassSelectorChips(classes, selectedClassId),
               const SizedBox(height: 16),
 
-              // Sınıf Karatahtası Ödev Panosu
+              // Sınıf Karatahtası Ödev Panosu ve Alt Butonları
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: _buildClassBlackboard(
-                  className: currentClass.name,
-                  studentCount: currentClass.studentCount,
-                  homeworks: homeworks,
+                child: Column(
+                  children: [
+                    _buildClassBlackboard(
+                      className: className,
+                      studentCount: studentCount,
+                      homeworks: homeworks,
+                    ),
+                    const SizedBox(height: 12),
+                    // Mor renkli + Sınıfa Öğrenci Ekle Butonu
+                    CustomButton(
+                      borderRadius: 16,
+                      borderColor: AppColors.purpleBorderColor,
+                      borderWidth: 2,
+                      backgroundColor: AppColors.purpleColor,
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.purpleBorderColor,
+                          offset: Offset(2, 2),
+                          blurRadius: 0,
+                        ),
+                      ],
+                      vertical: 10,
+                      onPressButton: selectedClass == null
+                          ? null
+                          : () => AddStudentDialog.show(
+                                context,
+                                classId: selectedClass.id,
+                                className: selectedClass.name,
+                              ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.person_add_rounded, color: Colors.white, size: 18),
+                          SizedBox(width: 8),
+                          Text(
+                            '+ Sınıfa Öğrenci Ekle',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.white,
+                              fontFamily: 'Sora',
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    // Mavi renkli Sınıf Davet Kodu Alanı
+                    GestureDetector(
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: inviteCode));
+                        CommonMessageBar.showError(
+                          context,
+                          'Sınıf davet kodu kopyalandı: $inviteCode',
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.mathColor,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.mathBorderColor,
+                            width: 2,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: AppColors.mathBorderColor,
+                              offset: Offset(2, 2),
+                              blurRadius: 0,
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.vpn_key_rounded, color: Colors.white, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Sınıf Davet Kodu: $inviteCode',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                fontFamily: 'Sora',
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.copy_rounded, color: Colors.white70, size: 16),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 24),
@@ -683,7 +831,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                       ...feeds.map(_buildFeedCard),
                     const SizedBox(height: 24),
 
-                    // Sınıf Öğrenci Listesi ve Veli İletişimi
+                    // Sınıf Öğrenci Listesi
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -709,7 +857,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                     ),
                     const SizedBox(height: 12),
                     if (students.isEmpty)
-                      _buildEmptyStateCard('Sınıfta kayıtlı öğrenci bulunmuyor.')
+                      _buildEmptyStateCard('Sınıfta henüz kayıtlı öğrenci bulunmuyor.')
                     else
                       ...students.map(_buildStudentCard),
                   ],
@@ -722,75 +870,97 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
     );
   }
 
-  Widget _buildClassSelectorChips() {
+  Widget _buildClassSelectorChips(List<ClassModel> classes, String? selectedClassId) {
     return SizedBox(
       height: 40,
-      child: ListView.separated(
+      child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         scrollDirection: Axis.horizontal,
-        itemCount: _teacherClasses.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final isSelected = index == _selectedClassIndex;
-          final cls = _teacherClasses[index];
-          return GestureDetector(
-            onTap: () {
-              setState(() {
-                _selectedClassIndex = index;
-              });
+        children: [
+          ...classes.map((cls) {
+            final isSelected = cls.id == selectedClassId;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8.0),
+              child: GestureDetector(
+                onTap: () {
+                  context.read<ClassViewModel>().selectClass(cls.id);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isSelected ? AppColors.secondaryColor : AppColors.borderColor,
+                      width: isSelected ? 3 : 2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isSelected ? AppColors.secondaryColor : AppColors.borderColor,
+                        offset: const Offset(2, 2),
+                        blurRadius: 0,
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Text(
+                      cls.name,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Sora',
+                        color: isSelected ? AppColors.secondaryColor : Colors.black87,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+          GestureDetector(
+            onTap: () async {
+              final newClass = await CreateClassDialog.show(context);
+              if (newClass != null && mounted) {
+                CommonMessageBar.showError(
+                  context,
+                  'Yeni sınıf (${newClass.name}) başarıyla oluşturuldu.',
+                );
+              }
             },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+            child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.secondaryColor.withAlpha(20),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: isSelected
-                      ? AppColors.secondaryColor
-                      : AppColors.borderColor,
-                  width: isSelected ? 3 : 2,
+                  color: AppColors.secondaryColor,
+                  width: 2,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: isSelected
-                        ? AppColors.secondaryColor
-                        : AppColors.borderColor,
-                    offset: const Offset(2, 2),
-                    blurRadius: 0,
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.add_rounded, color: AppColors.secondaryColor, size: 18),
+                  SizedBox(width: 4),
+                  Text(
+                    'Yeni Sınıf',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Sora',
+                      color: AppColors.secondaryColor,
+                    ),
                   ),
                 ],
               ),
-              child: Center(
-                child: Text(
-                  cls.name,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: 'Sora',
-                    color: isSelected
-                        ? AppColors.secondaryColor
-                        : Colors.black87,
-                  ),
-                ),
-              ),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildClassGallery(
-    List<
-            ({
-              String id,
-              String title,
-              String date,
-              String imageAsset
-            })>
-        photos,
-  ) {
+  Widget _buildClassGallery(List<ClassGalleryItemModel> photos) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -836,12 +1006,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
               ],
               vertical: 4,
               horizontal: 14,
-              onPressButton: () {
-                CommonMessageBar.showError(
-                  context,
-                  '${_teacherClasses[_selectedClassIndex].name} galerisine fotoğraf ekleme alanı açılıyor...',
-                );
-              },
+              onPressButton: () => _showAddGalleryPhotoBottomSheet(context),
               child: const Text(
                 '+ Fotoğraf Ekle',
                 style: TextStyle(
@@ -890,10 +1055,14 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: Image.asset(
-                            item.imageAsset,
-                            fit: BoxFit.cover,
-                          ),
+                          child: item.imageUrl.startsWith('http')
+                              ? Image.network(item.imageUrl, fit: BoxFit.cover)
+                              : Image.asset(
+                                  item.imageUrl.isNotEmpty
+                                      ? item.imageUrl
+                                      : AppAssets.schoolImage1,
+                                  fit: BoxFit.cover,
+                                ),
                         ),
                         Positioned(
                           left: 0,
@@ -922,7 +1091,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      item.title,
+                                      item.caption ?? 'Sınıf Fotoğrafı',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -934,9 +1103,11 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      item.date,
+                                      item.teacherName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 9.5,
                                         fontWeight: FontWeight.w700,
                                         fontFamily: 'Sora',
                                         color: Colors.grey[800],
@@ -1119,37 +1290,33 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                     ),
                   ),
                 const Spacer(),
-                Row(
-                  children: [
-                    CustomButton(
-                      minimumSize: const Size(160, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      borderRadius: 16,
-                      borderColor: AppColors.activeBorderColor,
-                      borderWidth: 2,
-                      backgroundColor: AppColors.secondaryColor,
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.activeBorderColor,
-                          offset: Offset(2, 2),
-                          blurRadius: 0,
-                        ),
-                      ],
-                      vertical: 4,
-                      horizontal: 16,
-                      onPressButton: () =>
-                          _showEditHomeworkBottomSheet(context, null),
-                      child: const Text(
-                        '+ Yeni Ödev Yayınla',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.white,
-                          fontFamily: 'Sora',
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                CustomButton(
+                  minimumSize: const Size(double.infinity, 34),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  borderRadius: 16,
+                  borderColor: AppColors.activeBorderColor,
+                  borderWidth: 2,
+                  backgroundColor: AppColors.secondaryColor,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.activeBorderColor,
+                      offset: Offset(2, 2),
+                      blurRadius: 0,
                     ),
                   ],
+                  vertical: 4,
+                  horizontal: 10,
+                  onPressButton: () =>
+                      _showEditHomeworkBottomSheet(context, null),
+                  child: const Text(
+                    '+ Yeni Ödev Yayınla',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white,
+                      fontFamily: 'Sora',
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1166,11 +1333,14 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.purpleBorderColor, width: 3),
+        border: Border.all(
+          color: AppColors.purpleBorderColor,
+          width: 2.5,
+        ),
         boxShadow: const [
           BoxShadow(
             color: AppColors.purpleBorderColor,
-            offset: Offset(3, 3),
+            offset: Offset(2, 2),
             blurRadius: 0,
           ),
         ],
@@ -1179,36 +1349,40 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    feed.teacherName,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'Sora',
-                    ),
-                  ),
-                  Text(
-                    feed.teacherBranch,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontFamily: 'Sora',
-                      color: Colors.grey[700],
-                    ),
-                  ),
-                ],
+              const CircleAvatar(
+                radius: 18,
+                backgroundColor: AppColors.purpleColor,
+                child: Icon(
+                  Icons.campaign_rounded,
+                  color: Colors.white,
+                  size: 18,
+                ),
               ),
-              Text(
-                feed.date,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontFamily: 'Sora',
-                  color: Colors.grey[600],
-                  fontWeight: FontWeight.w500,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      feed.teacherName,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Sora',
+                        color: Colors.black87,
+                      ),
+                    ),
+                    Text(
+                      '${feed.teacherBranch} · ${feed.date}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Sora',
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1281,14 +1455,10 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
     );
   }
 
-  Widget _buildStudentCard(
-    ({
-      String studentName,
-      String parentName,
-      String avatar,
-      bool isAbsentToday
-    }) student,
-  ) {
+  Widget _buildStudentCard(StudentModel student) {
+    final avatar = student.firstName.isNotEmpty
+        ? student.firstName[0].toUpperCase()
+        : 'S';
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -1308,18 +1478,14 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: student.isAbsentToday
-                ? AppColors.turkishColor.withAlpha(30)
-                : AppColors.secondaryColor.withAlpha(30),
+            backgroundColor: AppColors.secondaryColor.withAlpha(30),
             child: Text(
-              student.avatar,
-              style: TextStyle(
+              avatar,
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 fontFamily: 'Sora',
-                color: student.isAbsentToday
-                    ? AppColors.turkishColor
-                    : AppColors.secondaryColor,
+                color: AppColors.secondaryColor,
               ),
             ),
           ),
@@ -1328,83 +1494,27 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        student.studentName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Sora',
-                        ),
-                      ),
-                    ),
-                    if (student.isAbsentToday) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.turkishColor,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'BUGÜN YOK',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Sora',
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 2),
                 Text(
-                  'Veli: ${student.parentName}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[700],
-                    fontWeight: FontWeight.w600,
+                  student.fullName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
                     fontFamily: 'Sora',
                   ),
                 ),
+                Text(
+                  student.studentNo != null
+                      ? 'Okul No: ${student.studentNo}'
+                      : 'Kayıtlı Öğrenci',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontFamily: 'Sora',
+                    color: Colors.grey[600],
+                  ),
+                ),
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          CustomButton(
-            minimumSize: const Size(0, 32),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            borderRadius: 16,
-            borderColor: AppColors.mathBorderColor,
-            borderWidth: 2,
-            backgroundColor: AppColors.mathColor,
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.mathBorderColor,
-                offset: Offset(2, 2),
-                blurRadius: 0,
-              ),
-            ],
-            vertical: 4,
-            horizontal: 12,
-            onPressButton: () {},
-            child: const Text(
-              'Velisine Mesaj At',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.white,
-                fontFamily: 'Sora',
-                fontWeight: FontWeight.w800,
-              ),
             ),
           ),
         ],
@@ -1412,21 +1522,26 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
     );
   }
 
-  Widget _buildEmptyStateCard(String text) {
+  Widget _buildEmptyStateCard(String message) {
     return Container(
       padding: const EdgeInsets.all(20),
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.inactiveBorder, width: 2),
+        border: Border.all(
+          color: AppColors.borderColor,
+          width: 2,
+        ),
       ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.grey,
-          fontFamily: 'Sora',
-          fontSize: 13,
+      child: Center(
+        child: Text(
+          message,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Colors.grey,
+            fontFamily: 'Sora',
+          ),
         ),
       ),
     );
