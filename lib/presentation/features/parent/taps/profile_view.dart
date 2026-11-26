@@ -1,19 +1,21 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
-import 'package:lala/core/models/parent_preference_model.dart';
+import 'package:lala/core/models/student_model.dart';
 import 'package:lala/data/services/parent_auth_service.dart';
+import 'package:lala/data/services/profile_service.dart';
 import 'package:lala/data/services/teacher_auth_service.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_edit_icon_button.dart';
 import 'package:lala/presentation/widgets/common/custom_switch.dart';
-import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
 import 'package:lala/presentation/widgets/common/delete_account_dialog.dart';
+import 'package:lala/presentation/widgets/dialogs/join_class_dialog.dart';
 import 'package:provider/provider.dart';
 
 class ParentProfileView extends StatefulWidget {
@@ -24,136 +26,28 @@ class ParentProfileView extends StatefulWidget {
 }
 
 class _ParentProfileViewState extends State<ParentProfileView> {
-  ParentPreferenceModel _preferences = const ParentPreferenceModel();
-
-  static const _children = [
-    (
-      name: 'Zeynep Yılmaz',
-      grade: '4. Sınıf A Şubesi · Atatürk İlkokulu',
-      avatar: 'Z',
-      healthNote: 'Fıstık Alerjisi var',
-    ),
-    (
-      name: 'Ahmet Yılmaz',
-      grade: '2. Sınıf B Şubesi · Atatürk İlkokulu',
-      avatar: 'A',
-      healthNote: 'Kan Grubu: A Rh+',
-    ),
-  ];
-
-  void _showAddChildDialog(BuildContext context) {
-    final codeController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColors.secondaryColor, width: 3),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.secondaryColor,
-                offset: Offset(3, 3),
-                blurRadius: 0,
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                '🔑 Öğrenci / Okul Kodu İle Bağlan',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  fontFamily: 'Sora',
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Öğretmeninizin size verdiği öğrenci bağlantı kodunu (Örn: LL-9482-ZX) aşağıya giriniz.',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.grey[700],
-                ),
-              ),
-              const SizedBox(height: 16),
-              CustomTextField(
-                controller: codeController,
-                hintText: 'Öğrenci Kodu (Örn: LL-9482-ZX)',
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: CustomButton(
-                      borderRadius: 16,
-                      borderColor: AppColors.borderColor,
-                      borderWidth: 2,
-                      backgroundColor: AppColors.inactiveBorder,
-                      vertical: 8,
-                      child: const Text(
-                        'Vazgeç',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Sora',
-                          color: AppColors.borderColor,
-                        ),
-                      ),
-                      onPressButton: () => Navigator.of(dialogContext).pop(),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: CustomButton(
-                      borderRadius: 16,
-                      borderColor: AppColors.activeBorderColor,
-                      borderWidth: 2,
-                      backgroundColor: AppColors.secondaryColor,
-                      boxShadow: const [
-                        BoxShadow(
-                          color: AppColors.activeBorderColor,
-                          offset: Offset(2, 2),
-                          blurRadius: 0,
-                        ),
-                      ],
-                      vertical: 8,
-                      child: const Text(
-                        'Bağla',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Sora',
-                          color: Colors.white,
-                        ),
-                      ),
-                      onPressButton: () {
-                        Navigator.of(dialogContext).pop();
-                        CommonMessageBar.showError(
-                          context,
-                          'Öğrenci bağlantı talebi gönderildi.',
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        context.read<ParentProfileViewModel>().initialize(user.uid);
+      }
+    });
   }
 
-  void _showInviteCoParentDialog(BuildContext context) {
+  void _showInviteCoParentDialog(
+    BuildContext context,
+    ParentProfileState profileState,
+  ) {
+    final activeClass = profileState.selectedClass;
+    final inviteCode = (activeClass?.inviteCode != null &&
+            activeClass!.inviteCode!.trim().isNotEmpty)
+        ? activeClass.inviteCode!.trim()
+        : null;
+
     showDialog(
       context: context,
       builder: (dialogContext) => Dialog(
@@ -178,7 +72,7 @@ class _ParentProfileViewState extends State<ParentProfileView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                '👨‍👩‍👧 Eş / İkincil Veli Davet Et',
+                'Eş / İkincil Veli Davet Et',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -188,11 +82,15 @@ class _ParentProfileViewState extends State<ParentProfileView> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Aşağıdaki davet kodunu eşinizle paylaşarak onun da çocuğunuzun gelişimini ve ders programını takip etmesini sağlayabilirsiniz.',
-                style: TextStyle(
+                inviteCode != null
+                    ? 'Aşağıdaki sınıf davet kodunu eşinizle paylaşın. Eşiniz kendi veli hesabından "Davet Kodu Gir" ekranında bu kodu girip çocuğunuzu seçerek aynı sınıfa bağlanabilir.'
+                    : 'Önce çocuğunuzu bir sınıfa bağladığınızda, sınıfın paylaşılabilir davet kodu burada görüntülenecektir.',
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: Colors.grey[700],
+                  fontFamily: 'Sora',
+                  color: Colors.black54,
+                  height: 1.35,
                 ),
               ),
               const SizedBox(height: 16),
@@ -201,12 +99,17 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                 decoration: BoxDecoration(
                   color: AppColors.purpleColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.purpleBorderColor, width: 2),
+                  border: Border.all(
+                    color: AppColors.purpleBorderColor,
+                    width: 2,
+                  ),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
-                    'DAVET KODU: LALA-PAR-7749',
-                    style: TextStyle(
+                    inviteCode != null
+                        ? 'SINIF KODU: $inviteCode'
+                        : 'ÖNCE ÖĞRENCİ BAĞLAYIN',
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       fontFamily: 'Sora',
@@ -230,8 +133,80 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                   ),
                 ],
                 vertical: 8,
+                onPressButton: () async {
+                  if (inviteCode != null) {
+                    await Clipboard.setData(ClipboardData(text: inviteCode));
+                  }
+                  if (!dialogContext.mounted) return;
+                  Navigator.of(dialogContext).pop();
+                  if (context.mounted && inviteCode != null) {
+                    CommonMessageBar.showError(
+                      context,
+                      'Sınıf davet kodu ($inviteCode) panoya kopyalandı.',
+                    );
+                  }
+                },
+                child: Text(
+                  inviteCode != null ? 'Kodu Kopyala & Kapat' : 'Tamam',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: 'Sora',
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showInfoDialog(BuildContext context, String title, String body) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: AppColors.scaffoldColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: AppColors.borderColor, width: 2),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Sora',
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                body,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontFamily: 'Sora',
+                  color: Colors.black87,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 18),
+              CustomButton(
+                borderRadius: 14,
+                borderColor: AppColors.activeBorderColor,
+                borderWidth: 2,
+                backgroundColor: AppColors.secondaryColor,
+                vertical: 8,
+                onPressButton: () => Navigator.of(dialogContext).pop(),
                 child: const Text(
-                  'Kodu Kopyala & Kapat',
+                  'Kapat',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
@@ -239,13 +214,6 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                     color: Colors.white,
                   ),
                 ),
-                onPressButton: () {
-                  Navigator.of(dialogContext).pop();
-                  CommonMessageBar.showError(
-                    context,
-                    'Davet kodu panoya kopyalandı.',
-                  );
-                },
               ),
             ],
           ),
@@ -261,13 +229,14 @@ class _ParentProfileViewState extends State<ParentProfileView> {
       try {
         final parentAuthService = context.read<ParentAuthService>();
         final teacherAuthService = context.read<TeacherAuthService>();
+        final profileService = context.read<ProfileService>();
+        final parentVm = context.read<ParentProfileViewModel>();
         final currentUser = FirebaseAuth.instance.currentUser;
         if (currentUser != null) {
-          final parentDoc = await FirebaseFirestore.instance
-              .collection('parents')
-              .doc(currentUser.uid)
-              .get();
-          if (parentDoc.exists) {
+          final parentDoc =
+              await profileService.getParentProfile(currentUser.uid);
+          parentVm.reset();
+          if (parentDoc != null) {
             await parentAuthService.deleteAccount();
           } else {
             await teacherAuthService.deleteAccount();
@@ -290,6 +259,8 @@ class _ParentProfileViewState extends State<ParentProfileView> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    final parentVm = context.watch<ParentProfileViewModel>();
+    final profileState = parentVm.state;
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
@@ -317,24 +288,14 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                 ],
               ),
               const SizedBox(height: 16),
-
-              // Veli Header Profil Kartı
-              _buildParentHeaderCard(user),
+              _buildParentHeaderCard(user, profileState),
               const SizedBox(height: 24),
-
-              // Çocuklarım ve Aile Yönetimi
-              _buildChildrenSection(context),
+              _buildChildrenSection(context, parentVm, profileState),
               const SizedBox(height: 24),
-
-              // Akıllı Bildirim & Sessiz Saat Ayarları
-              _buildPreferencesSection(),
+              _buildPreferencesSection(parentVm, profileState),
               const SizedBox(height: 24),
-
-              // Destek & Bilgi
-              _buildSupportSection(),
+              _buildSupportSection(context),
               const SizedBox(height: 24),
-
-              // Hesap İşlemleri (Çıkış Yap & Hesabı Sil)
               _buildAccountActionsSection(context),
             ],
           ),
@@ -343,8 +304,16 @@ class _ParentProfileViewState extends State<ParentProfileView> {
     );
   }
 
-  Widget _buildParentHeaderCard(User? user) {
-    final photoUrl = user?.photoURL;
+  Widget _buildParentHeaderCard(User? user, ParentProfileState profileState) {
+    final parent = profileState.parent;
+    final photoUrl = (parent?.photoUrl != null &&
+            parent!.photoUrl!.trim().isNotEmpty)
+        ? parent.photoUrl!.trim()
+        : user?.photoURL;
+    final emailText = (parent?.email.isNotEmpty == true)
+        ? parent!.email
+        : (user?.email ?? '');
+    final phoneText = parent?.phoneNumber?.trim() ?? '';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -412,39 +381,59 @@ class _ParentProfileViewState extends State<ParentProfileView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Zeynep Yılmaz',
-                  style: TextStyle(
+                Text(
+                  profileState.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     fontFamily: 'Sora',
                     color: Colors.black87,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  user?.email ?? 'zeynep.yilmaz@gmail.com',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[700],
-                    fontWeight: FontWeight.w600,
+                if (emailText.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    emailText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontFamily: 'Sora',
+                      color: Colors.black54,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
+                ],
+                if (phoneText.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    phoneText,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontFamily: 'Sora',
+                      color: Colors.black54,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
-                    vertical: 2,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.secondaryColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
-                    'Veli Hesabı · 2 Öğrenci Bağlı',
-                    style: TextStyle(
-                      fontSize: 10,
+                  child: Text(
+                    'Veli Hesabı · ${profileState.children.length} Öğrenci Bağlı',
+                    style: const TextStyle(
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w700,
+                      fontFamily: 'Sora',
                       color: AppColors.secondaryColor,
                     ),
                   ),
@@ -457,12 +446,18 @@ class _ParentProfileViewState extends State<ParentProfileView> {
     );
   }
 
-  Widget _buildChildrenSection(BuildContext context) {
+  Widget _buildChildrenSection(
+    BuildContext context,
+    ParentProfileViewModel parentVm,
+    ParentProfileState profileState,
+  ) {
+    final children = profileState.children;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          '👨‍👩‍👧‍👦 Çocuklarım ve Öğrenci Yönetimi',
+          'Çocuklarım ve Öğrenci Yönetimi',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -471,73 +466,136 @@ class _ParentProfileViewState extends State<ParentProfileView> {
           ),
         ),
         const SizedBox(height: 12),
-        ..._children.map(
-          (c) => Container(
+        if (children.isEmpty)
+          Container(
             margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: AppColors.borderColor, width: 2),
-              boxShadow: const [
-                BoxShadow(
-                  color: AppColors.borderColor,
-                  offset: Offset(2, 2),
-                  blurRadius: 0,
-                ),
-              ],
             ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: AppColors.secondaryColor,
-                  child: Text(
-                    c.avatar,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+            child: const Text(
+              'Henüz hesabınıza bağlı öğrenci bulunmuyor. Aşağıdaki "Öğrenci Kodu Ekleyin" butonuyla öğretmeninizden aldığınız sınıf davet kodunu girebilirsiniz.',
+              style: TextStyle(
+                fontSize: 12.5,
+                fontFamily: 'Sora',
+                color: Colors.black54,
+                height: 1.35,
+              ),
+            ),
+          )
+        else
+          ...children.asMap().entries.map((entry) {
+            final index = entry.key;
+            final StudentModel student = entry.value;
+            final isSelected = index == profileState.safeSelectedIndex;
+            final cls = student.classId != null
+                ? profileState.classesById[student.classId!]
+                : null;
+            final schoolName = student.schoolName ?? cls?.schoolName;
+            final classLabel = profileState.formatStudentClassLabel(student);
+            final subtitle =
+                (schoolName != null && schoolName.trim().isNotEmpty)
+                    ? '$classLabel · ${schoolName.trim()}'
+                    : classLabel;
+            final initial = student.firstName.trim().isNotEmpty
+                ? student.firstName.trim()[0].toUpperCase()
+                : 'Ö';
+
+            return GestureDetector(
+              onTap: () => parentVm.selectStudent(index),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isSelected
+                        ? AppColors.activeBorderColor
+                        : AppColors.borderColor,
+                    width: isSelected ? 2.5 : 2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: isSelected
+                          ? AppColors.activeBorderColor
+                          : AppColors.borderColor,
+                      offset: const Offset(2, 2),
+                      blurRadius: 0,
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c.name,
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: AppColors.secondaryColor,
+                      child: Text(
+                        initial,
                         style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
                           fontFamily: 'Sora',
+                          color: Colors.white,
                         ),
                       ),
-                      Text(
-                        c.grade,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey[700],
-                          fontWeight: FontWeight.w600,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            student.fullName,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Sora',
+                              color: Colors.black87,
+                            ),
+                          ),
+                          Text(
+                            subtitle,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontFamily: 'Sora',
+                              color: Colors.black54,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (student.studentNo != null &&
+                              student.studentNo!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'Öğrenci No: ${student.studentNo}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontFamily: 'Sora',
+                                color: AppColors.activeBorderColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (isSelected)
+                      SvgPicture.asset(
+                        AppAssets.okIcon,
+                        width: 20,
+                        height: 20,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.approveColor,
+                          BlendMode.srcIn,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '🩺 ${c.healthNote}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.activeBorderColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ),
+              ),
+            );
+          }),
         const SizedBox(height: 6),
         Row(
           children: [
@@ -546,7 +604,7 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                 minimumSize: const Size(0, 36),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 borderRadius: 14,
-                borderColor: AppColors.secondaryColor,
+                borderColor: AppColors.activeBorderColor,
                 borderWidth: 2,
                 backgroundColor: AppColors.secondaryColor,
                 boxShadow: const [
@@ -557,8 +615,9 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                   ),
                 ],
                 vertical: 6,
+                onPressButton: () => JoinClassDialog.show(context),
                 child: const Text(
-                  '🔑 Öğrenci Kodu Ekleyin',
+                  'Öğrenci Kodu Ekleyin',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -566,7 +625,6 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                     color: Colors.white,
                   ),
                 ),
-                onPressButton: () => _showAddChildDialog(context),
               ),
             ),
             const SizedBox(width: 10),
@@ -586,8 +644,10 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                   ),
                 ],
                 vertical: 6,
+                onPressButton: () =>
+                    _showInviteCoParentDialog(context, profileState),
                 child: const Text(
-                  '👨‍👩‍👧 Eş Davet Et',
+                  'Eş Davet Et',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -595,7 +655,6 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                     color: Colors.white,
                   ),
                 ),
-                onPressButton: () => _showInviteCoParentDialog(context),
               ),
             ),
           ],
@@ -604,12 +663,17 @@ class _ParentProfileViewState extends State<ParentProfileView> {
     );
   }
 
-  Widget _buildPreferencesSection() {
+  Widget _buildPreferencesSection(
+    ParentProfileViewModel parentVm,
+    ParentProfileState profileState,
+  ) {
+    final prefs = profileState.preferences;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          '⚙️ Akıllı Bildirim ve Sessiz Saat Ayarları',
+          'Akıllı Bildirim ve Sessiz Saat Ayarları',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
@@ -636,37 +700,40 @@ class _ParentProfileViewState extends State<ParentProfileView> {
             children: [
               _buildPreferenceSwitch(
                 title: 'Akıllı Çanta Bildirimi',
-                subtitle: 'Akşam 20:00 ve sabah 07:30 ders programına göre çanta hazırlığı uyarısı',
+                subtitle:
+                    'Akşam 20:00 ve sabah 07:30 ders programına göre çanta hazırlığı uyarısı',
                 iconAsset: AppAssets.schoolBagIcon,
-                value: _preferences.smartBagNotification,
+                value: prefs.smartBagNotification,
                 onChanged: (val) {
-                  setState(() {
-                    _preferences = _preferences.copyWith(smartBagNotification: val);
-                  });
+                  parentVm.updatePreferences(
+                    prefs.copyWith(smartBagNotification: val),
+                  );
                 },
               ),
               const Divider(height: 20),
               _buildPreferenceSwitch(
                 title: 'Anlık Yoklama Bildirimi',
-                subtitle: 'Çocuğunuzun derse/okula gelmeme durumunda anında push uyarısı',
+                subtitle:
+                    'Çocuğunuzun derse/okula gelmeme durumunda anında bildirim uyarısı',
                 iconAsset: AppAssets.reminderBellIcon,
-                value: _preferences.attendanceInstantAlert,
+                value: prefs.attendanceInstantAlert,
                 onChanged: (val) {
-                  setState(() {
-                    _preferences = _preferences.copyWith(attendanceInstantAlert: val);
-                  });
+                  parentVm.updatePreferences(
+                    prefs.copyWith(attendanceInstantAlert: val),
+                  );
                 },
               ),
               const Divider(height: 20),
               _buildPreferenceSwitch(
                 title: 'Sessiz Saatler (Rahatsız Etme)',
-                subtitle: 'Gece 21:00 - 07:00 arası öğretmen ve sınıf mesajlarını sessize al',
+                subtitle:
+                    'Gece ${prefs.quietHoursStart} - ${prefs.quietHoursEnd} arası öğretmen ve sınıf mesajlarını sessize al',
                 iconAsset: AppAssets.nightIcon,
-                value: _preferences.quietHoursEnabled,
+                value: prefs.quietHoursEnabled,
                 onChanged: (val) {
-                  setState(() {
-                    _preferences = _preferences.copyWith(quietHoursEnabled: val);
-                  });
+                  parentVm.updatePreferences(
+                    prefs.copyWith(quietHoursEnabled: val),
+                  );
                 },
               ),
             ],
@@ -711,9 +778,10 @@ class _ParentProfileViewState extends State<ParentProfileView> {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 11,
-                  color: Colors.grey[700],
+                  fontFamily: 'Sora',
+                  color: Colors.black54,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -729,7 +797,7 @@ class _ParentProfileViewState extends State<ParentProfileView> {
     );
   }
 
-  Widget _buildSupportSection() {
+  Widget _buildSupportSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -760,18 +828,28 @@ class _ParentProfileViewState extends State<ParentProfileView> {
           child: Column(
             children: [
               _buildSupportTile(
-                'Sıkça Sorulan Sorular (SSS) & Yardım',
-                AppAssets.questionMarkIcon,
+                title: 'Sıkça Sorulan Sorular (SSS) & Yardım',
+                iconAsset: AppAssets.questionMarkIcon,
+                onTap: () => _showInfoDialog(
+                  context,
+                  'SSS & Yardım',
+                  'Öğretmeninizden aldığınız sınıf davet kodu ile çocuğunuzu sınıfa bağlayabilir; ders programını, MEB ünite kazanımlarını, ödevleri ve yoklama durumunu canlı olarak takip edebilirsiniz.',
+                ),
               ),
               const Divider(height: 16),
               _buildSupportTile(
-                'Gizlilik Politikası & KVKK Metni',
-                AppAssets.securityIcon,
+                title: 'Gizlilik Politikası & KVKK Metni',
+                iconAsset: AppAssets.securityIcon,
+                onTap: () => _showInfoDialog(
+                  context,
+                  'Gizlilik & KVKK',
+                  'Lala üzerindeki veli, öğretmen ve öğrenci verileri 6698 sayılı KVKK kapsamında yalnızca yetkili sınıf öğretmeni ve bağlı veli tarafından erişilebilecek şekilde korunmaktadır.',
+                ),
               ),
               const Divider(height: 16),
               _buildSupportTile(
-                'Lala Versiyonu · v1.0.0 (Build 2026.11)',
-                AppAssets.versionIcon,
+                title: 'Lala Versiyonu · v1.0.0 (Build 2026.11)',
+                iconAsset: AppAssets.versionIcon,
               ),
             ],
           ),
@@ -780,39 +858,41 @@ class _ParentProfileViewState extends State<ParentProfileView> {
     );
   }
 
-  Widget _buildSupportTile(String title, String iconAsset) {
-    return Row(
-      children: [
-        SvgPicture.asset(
-          iconAsset,
-          width: 26,
-          height: 26,
-          colorFilter: const ColorFilter.mode(
-            AppColors.secondaryColor,
-            BlendMode.srcIn,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Sora',
-              color: Colors.black87,
+  Widget _buildSupportTile({
+    required String title,
+    required String iconAsset,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Row(
+        children: [
+          SvgPicture.asset(
+            iconAsset,
+            width: 26,
+            height: 26,
+            colorFilter: const ColorFilter.mode(
+              AppColors.secondaryColor,
+              BlendMode.srcIn,
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-        const Icon(
-          Icons.arrow_forward_ios_rounded,
-          size: 14,
-          color: Colors.grey,
-        ),
-      ],
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'Sora',
+                color: Colors.black87,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -845,6 +925,7 @@ class _ParentProfileViewState extends State<ParentProfileView> {
           vertical: 10,
           onPressButton: () async {
             try {
+              context.read<ParentProfileViewModel>().reset();
               await FirebaseAuth.instance.signOut();
               if (context.mounted) {
                 context.go('/chose_account_type_view');

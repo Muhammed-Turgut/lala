@@ -32,6 +32,13 @@ class ChatItemModel {
     this.isOnline = false,
     this.participantUids = const [],
     this.studentId,
+    this.studentName,
+    this.className,
+    this.teacherUid,
+    this.teacherName,
+    this.teacherBranch,
+    this.parentUid,
+    this.parentName,
     this.lastMessageTime,
   });
 
@@ -46,7 +53,65 @@ class ChatItemModel {
   final bool isOnline;
   final List<String> participantUids;
   final String? studentId;
+  final String? studentName;
+  final String? className;
+  final String? teacherUid;
+  final String? teacherName;
+  final String? teacherBranch;
+  final String? parentUid;
+  final String? parentName;
   final DateTime? lastMessageTime;
+
+  /// Görüntüleyen kullanıcıya göre doğru karşı taraf başlığını döndürür.
+  String displayTitleFor(String? viewerUid) {
+    if (viewerUid != null && viewerUid.isNotEmpty) {
+      if (viewerUid == parentUid &&
+          teacherName != null &&
+          teacherName!.trim().isNotEmpty) {
+        return teacherName!.trim();
+      }
+      if (viewerUid == teacherUid &&
+          parentName != null &&
+          parentName!.trim().isNotEmpty) {
+        if (studentName != null && studentName!.trim().isNotEmpty) {
+          return '${parentName!.trim()} (${studentName!.trim()} Velisi)';
+        }
+        return parentName!.trim();
+      }
+    }
+    return title;
+  }
+
+  /// Görüntüleyen kullanıcıya göre doğru karşı taraf alt başlığını döndürür.
+  String displaySubtitleFor(String? viewerUid) {
+    if (viewerUid != null && viewerUid.isNotEmpty) {
+      if (viewerUid == parentUid) {
+        final branch = teacherBranch?.trim() ?? '';
+        final cls = className?.trim() ?? '';
+        if (branch.isNotEmpty && cls.isNotEmpty) {
+          return '$branch ($cls)';
+        }
+        if (branch.isNotEmpty) return branch;
+        if (cls.isNotEmpty) return '$cls Öğretmeni';
+      }
+      if (viewerUid == teacherUid) {
+        final cls = className?.trim() ?? '';
+        if (cls.isNotEmpty) return '$cls Velisi';
+      }
+    }
+    return subtitle;
+  }
+
+  String avatarInitialsFor(String? viewerUid) {
+    final resolvedTitle = displayTitleFor(viewerUid).trim();
+    if (resolvedTitle.isEmpty) return 'S';
+    return resolvedTitle
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .map((part) => part[0].toUpperCase())
+        .take(2)
+        .join();
+  }
 
   ChatItemModel copyWith({
     String? id,
@@ -60,6 +125,13 @@ class ChatItemModel {
     bool? isOnline,
     List<String>? participantUids,
     String? studentId,
+    String? studentName,
+    String? className,
+    String? teacherUid,
+    String? teacherName,
+    String? teacherBranch,
+    String? parentUid,
+    String? parentName,
     DateTime? lastMessageTime,
   }) {
     return ChatItemModel(
@@ -74,6 +146,13 @@ class ChatItemModel {
       isOnline: isOnline ?? this.isOnline,
       participantUids: participantUids ?? this.participantUids,
       studentId: studentId ?? this.studentId,
+      studentName: studentName ?? this.studentName,
+      className: className ?? this.className,
+      teacherUid: teacherUid ?? this.teacherUid,
+      teacherName: teacherName ?? this.teacherName,
+      teacherBranch: teacherBranch ?? this.teacherBranch,
+      parentUid: parentUid ?? this.parentUid,
+      parentName: parentName ?? this.parentName,
       lastMessageTime: lastMessageTime ?? this.lastMessageTime,
     );
   }
@@ -91,6 +170,13 @@ class ChatItemModel {
       'isOnline': isOnline,
       'participantUids': participantUids,
       if (studentId != null) 'studentId': studentId,
+      if (studentName != null) 'studentName': studentName,
+      if (className != null) 'className': className,
+      if (teacherUid != null) 'teacherUid': teacherUid,
+      if (teacherName != null) 'teacherName': teacherName,
+      if (teacherBranch != null) 'teacherBranch': teacherBranch,
+      if (parentUid != null) 'parentUid': parentUid,
+      if (parentName != null) 'parentName': parentName,
       if (lastMessageTime != null)
         'lastMessageTime': lastMessageTime!.toIso8601String(),
     };
@@ -110,6 +196,13 @@ class ChatItemModel {
       participantUids:
           List<String>.from(map['participantUids'] as List? ?? const []),
       studentId: map['studentId'] as String?,
+      studentName: map['studentName'] as String?,
+      className: map['className'] as String?,
+      teacherUid: map['teacherUid'] as String?,
+      teacherName: map['teacherName'] as String?,
+      teacherBranch: map['teacherBranch'] as String?,
+      parentUid: map['parentUid'] as String?,
+      parentName: map['parentName'] as String?,
       lastMessageTime: map['lastMessageTime'] != null
           ? DateTime.tryParse(map['lastMessageTime'] as String)
           : null,

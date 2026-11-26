@@ -63,16 +63,20 @@ class StudentModel {
 
   factory StudentModel.fromMap(Map<String, dynamic> map, [String? docId]) {
     return StudentModel(
-      uid: docId ?? (map['uid'] as String? ?? ''),
-      firstName: map['firstName'] as String? ?? '',
-      lastName: map['lastName'] as String? ?? '',
-      schoolName: map['schoolName'] as String?,
-      className: map['className'] as String?,
-      classId: map['classId'] as String?,
-      studentNo: map['studentNo'] as String?,
+      uid: docId ?? (map['uid']?.toString() ?? ''),
+      firstName: map['firstName']?.toString() ?? '',
+      lastName: map['lastName']?.toString() ?? '',
+      schoolName: map['schoolName']?.toString(),
+      className: map['className']?.toString(),
+      classId: map['classId']?.toString(),
+      studentNo: map['studentNo']?.toString(),
       parentUids: List<String>.from(map['parentUids'] as List? ?? const []),
       createdAt: map['createdAt'] != null
-          ? DateTime.parse(map['createdAt'] as String)
+          ? (map['createdAt'] is String
+              ? DateTime.tryParse(map['createdAt'] as String) ?? DateTime.now()
+              : (map['createdAt']?.runtimeType.toString() == 'Timestamp'
+                  ? (map['createdAt'] as dynamic).toDate()
+                  : DateTime.now()))
           : DateTime.now(),
     );
   }

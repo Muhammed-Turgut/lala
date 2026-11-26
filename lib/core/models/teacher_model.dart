@@ -1,3 +1,5 @@
+import 'package:lala/core/models/course_catalog_entry.dart';
+
 class TeacherModel {
   const TeacherModel({
     required this.uid,
@@ -8,6 +10,7 @@ class TeacherModel {
     this.phoneNumber,
     this.schoolName,
     this.subject,
+    this.branchKey,
     this.title,
     this.photoUrl,
     this.consultationDays,
@@ -21,7 +24,8 @@ class TeacherModel {
   final String email;
   final String? phoneNumber;
   final String? schoolName;
-  final String? subject; // Branş (örn: Matematik, Sınıf Öğretmenliği)
+  final String? subject; // Görünen branş adı (örn: Matematik, Sınıf Öğretmenliği)
+  final String? branchKey; // Katalog anahtarı (örn: matematik, sinif_ogretmenligi)
   final String? title; // Ünvan (örn: Sınıf Öğretmeni, Uzman Öğretmen)
   final String? photoUrl;
   final String? consultationDays; // Görüşme günleri (örn: Salı & Perşembe)
@@ -30,6 +34,14 @@ class TeacherModel {
   final DateTime createdAt;
 
   String get fullName => '$firstName $lastName'.trim();
+
+  /// Katalogdaki sabit branş anahtarını (veya mevcut serbest metinden türetilen anahtarı) döndürür.
+  String get effectiveBranchKey {
+    if (branchKey != null && branchKey!.isNotEmpty) {
+      return branchKey!;
+    }
+    return CourseCatalogEntry.normalizeKey(subject ?? title);
+  }
 
   TeacherModel copyWith({
     String? uid,
@@ -40,6 +52,7 @@ class TeacherModel {
     String? phoneNumber,
     String? schoolName,
     String? subject,
+    String? branchKey,
     String? title,
     String? photoUrl,
     String? consultationDays,
@@ -55,6 +68,7 @@ class TeacherModel {
       phoneNumber: phoneNumber ?? this.phoneNumber,
       schoolName: schoolName ?? this.schoolName,
       subject: subject ?? this.subject,
+      branchKey: branchKey ?? this.branchKey,
       title: title ?? this.title,
       photoUrl: photoUrl ?? this.photoUrl,
       consultationDays: consultationDays ?? this.consultationDays,
@@ -72,6 +86,7 @@ class TeacherModel {
       'phoneNumber': phoneNumber,
       'schoolName': schoolName,
       'subject': subject,
+      'branchKey': branchKey,
       'title': title,
       'photoUrl': photoUrl,
       'consultationDays': consultationDays,
@@ -90,12 +105,19 @@ class TeacherModel {
       phoneNumber: map['phoneNumber'] as String?,
       schoolName: map['schoolName'] as String?,
       subject: map['subject'] as String?,
+      branchKey: map['branchKey'] as String?,
       title: map['title'] as String?,
       photoUrl: map['photoUrl'] as String?,
       consultationDays: map['consultationDays'] as String?,
       consultationHours: map['consultationHours'] as String?,
       classIds: List<String>.from(map['classIds'] as List? ?? const []),
-      createdAt: DateTime.parse(map['createdAt'] as String),
+      createdAt: map['createdAt'] != null
+          ? (map['createdAt'] is String
+              ? DateTime.tryParse(map['createdAt'] as String) ?? DateTime.now()
+              : (map['createdAt']?.runtimeType.toString() == 'Timestamp'
+                  ? (map['createdAt'] as dynamic).toDate()
+                  : DateTime.now()))
+          : DateTime.now(),
     );
   }
 }

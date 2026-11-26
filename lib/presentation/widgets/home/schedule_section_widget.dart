@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/schedule_item_model.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
+import 'package:lala/presentation/view_models/schedule_view_model.dart';
+import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/day_selector_widget.dart';
 import 'package:lala/presentation/widgets/common/student_selector_widget.dart';
+import 'package:lala/presentation/widgets/dialogs/join_class_dialog.dart';
 import 'package:lala/presentation/widgets/home/schedule_card_widget.dart';
+import 'package:provider/provider.dart';
 
 class ScheduleSectionWidget extends StatefulWidget {
   const ScheduleSectionWidget({super.key});
@@ -14,352 +20,240 @@ class ScheduleSectionWidget extends StatefulWidget {
 }
 
 class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
-  int _selectedStudentIndex = 0;
-  int _selectedDayIndex = 2; // Default to Çarşamba (mid-week)
+  late int _selectedDayIndex;
+  String? _lastListenedClassId;
 
-  static const _students = [
-    (name: 'Zeynep Yılmaz', grade: '4. Sınıf A Şubesi', avatar: 'Z'),
-    (name: 'Ahmet Yılmaz', grade: '2. Sınıf B Şubesi', avatar: 'A'),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    final weekday = DateTime.now().weekday; // 1 = Pzt .. 7 = Paz
+    _selectedDayIndex = (weekday >= 1 && weekday <= 5) ? weekday - 1 : 0;
+  }
 
-  // Öğrenci index -> Gün index -> Ders Listesi
-  static const Map<int, Map<int, List<ScheduleItemModel>>> _studentSchedules = {
-    // 0: Zeynep Yılmaz (4. Sınıf)
-    0: {
-      0: [
-        ScheduleItemModel(
-          id: '101',
-          dayIndex: 0,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Türkçe',
-          topicTitle: 'Paragrafta Anlam ve Yorum',
-          teacherName: 'Fatma Demir',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.completed,
-        ),
-        ScheduleItemModel(
-          id: '102',
-          dayIndex: 0,
-          startTime: '09:20',
-          endTime: '10:00',
-          courseName: 'Matematik',
-          topicTitle: 'Kesirlerle Toplama ve Çıkarma',
-          teacherName: 'Ahmet Yılmaz',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.completed,
-        ),
-        ScheduleItemModel(
-          id: '103',
-          dayIndex: 0,
-          startTime: '10:10',
-          endTime: '10:50',
-          courseName: 'Fen Bilimleri',
-          topicTitle: 'Kuvvetin Etkileri ve Hareket',
-          teacherName: 'Mehmet Kaya',
-          classroom: 'Fen Lab.',
-          status: ScheduleStatus.upcoming,
-        ),
-      ],
-      1: [
-        ScheduleItemModel(
-          id: '201',
-          dayIndex: 1,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Sosyal Bilgiler',
-          topicTitle: 'Kültür ve Mirasımız',
-          teacherName: 'Ayşe Çelik',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.completed,
-        ),
-        ScheduleItemModel(
-          id: '202',
-          dayIndex: 1,
-          startTime: '09:20',
-          endTime: '10:00',
-          courseName: 'İngilizce',
-          topicTitle: 'Unit 4: My Daily Routine',
-          teacherName: 'John Smith',
-          classroom: 'Dil Lab.',
-          status: ScheduleStatus.completed,
-        ),
-        ScheduleItemModel(
-          id: '203',
-          dayIndex: 1,
-          startTime: '10:10',
-          endTime: '10:50',
-          courseName: 'Matematik',
-          topicTitle: 'Ondalık Kesirler',
-          teacherName: 'Ahmet Yılmaz',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-      ],
-      2: [
-        ScheduleItemModel(
-          id: '301',
-          dayIndex: 2,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Matematik',
-          topicTitle: 'Kesirlerle İşlemler (Ünite 3)',
-          teacherName: 'Ahmet Yılmaz',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.completed,
-        ),
-        ScheduleItemModel(
-          id: '302',
-          dayIndex: 2,
-          startTime: '09:20',
-          endTime: '10:00',
-          courseName: 'Fen Bilimleri',
-          topicTitle: 'Kuvvet ve Mıknatıslar',
-          teacherName: 'Mehmet Kaya',
-          classroom: 'Fen Lab.',
-          status: ScheduleStatus.active,
-        ),
-        ScheduleItemModel(
-          id: '303',
-          dayIndex: 2,
-          startTime: '10:10',
-          endTime: '10:50',
-          courseName: 'Türkçe',
-          topicTitle: 'Okuma Anlama & Dil Bilgisi',
-          teacherName: 'Fatma Demir',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-        ScheduleItemModel(
-          id: '304',
-          dayIndex: 2,
-          startTime: '11:00',
-          endTime: '11:40',
-          courseName: 'Din Kültürü',
-          topicTitle: 'Ahlaki Değerlerimiz',
-          teacherName: 'Ali Öztürk',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-      ],
-      3: [
-        ScheduleItemModel(
-          id: '401',
-          dayIndex: 3,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Türkçe',
-          topicTitle: 'Yazım Kuralları ve Noktalama',
-          teacherName: 'Fatma Demir',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-        ScheduleItemModel(
-          id: '402',
-          dayIndex: 3,
-          startTime: '09:20',
-          endTime: '10:00',
-          courseName: 'Sosyal Bilgiler',
-          topicTitle: 'Milli Mücadele Dönemi',
-          teacherName: 'Ayşe Çelik',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-      ],
-      4: [
-        ScheduleItemModel(
-          id: '501',
-          dayIndex: 4,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Matematik',
-          topicTitle: 'Haftalık Konu Tekrarı ve Problem Çözümü',
-          teacherName: 'Ahmet Yılmaz',
-          classroom: '4-A Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-        ScheduleItemModel(
-          id: '502',
-          dayIndex: 4,
-          startTime: '09:20',
-          endTime: '10:00',
-          courseName: 'İngilizce',
-          topicTitle: 'Listening & Speaking Activity',
-          teacherName: 'John Smith',
-          classroom: 'Dil Lab.',
-          status: ScheduleStatus.upcoming,
-        ),
-      ],
-    },
+  int? _parseMinutes(String hhmm) {
+    final trimmed = hhmm.trim();
+    if (!trimmed.contains(':')) return null;
+    final parts = trimmed.split(':');
+    if (parts.length < 2) return null;
+    final h = int.tryParse(parts[0].trim());
+    final m = int.tryParse(parts[1].trim());
+    if (h == null || m == null) return null;
+    return h * 60 + m;
+  }
 
-    // 1: Ahmet Yılmaz (2. Sınıf)
-    1: {
-      0: [
-        ScheduleItemModel(
-          id: '601',
-          dayIndex: 0,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Hayat Bilgisi',
-          topicTitle: 'Okulumuzda Hayat ve Sınıf Kuralları',
-          teacherName: 'Canan Arslan',
-          classroom: '2-B Sınıfı',
-          status: ScheduleStatus.completed,
-        ),
-        ScheduleItemModel(
-          id: '602',
-          dayIndex: 0,
-          startTime: '09:20',
-          endTime: '10:00',
-          courseName: 'Türkçe',
-          topicTitle: 'Sesli Okuma ve Anlama Etkinliği',
-          teacherName: 'Canan Arslan',
-          classroom: '2-B Sınıfı',
-          status: ScheduleStatus.completed,
-        ),
-      ],
-      1: [
-        ScheduleItemModel(
-          id: '701',
-          dayIndex: 1,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Matematik',
-          topicTitle: 'Doğal Sayılarla Basit Toplama',
-          teacherName: 'Canan Arslan',
-          classroom: '2-B Sınıfı',
-          status: ScheduleStatus.completed,
-        ),
-        ScheduleItemModel(
-          id: '702',
-          dayIndex: 1,
-          startTime: '09:20',
-          endTime: '10:00',
-          courseName: 'Hayat Bilgisi',
-          topicTitle: 'Evimizde Hayat ve Aile İletişimi',
-          teacherName: 'Canan Arslan',
-          classroom: '2-B Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-      ],
-      2: [
-        ScheduleItemModel(
-          id: '801',
-          dayIndex: 2,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Hayat Bilgisi',
-          topicTitle: 'Okulumuzda Hayat (1. Ünite)',
-          teacherName: 'Canan Arslan',
-          classroom: '2-B Sınıfı',
-          status: ScheduleStatus.active,
-        ),
-        ScheduleItemModel(
-          id: '802',
-          dayIndex: 2,
-          startTime: '09:20',
-          endTime: '10:00',
-          courseName: 'Matematik',
-          topicTitle: 'Ritmik Saymalar ve Sayı Örüntüleri',
-          teacherName: 'Canan Arslan',
-          classroom: '2-B Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-        ScheduleItemModel(
-          id: '803',
-          dayIndex: 2,
-          startTime: '10:10',
-          endTime: '10:50',
-          courseName: 'Türkçe',
-          topicTitle: 'Görsel Okuma ve Hikaye Tamamlama',
-          teacherName: 'Canan Arslan',
-          classroom: '2-B Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-      ],
-      3: [
-        ScheduleItemModel(
-          id: '901',
-          dayIndex: 3,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Türkçe',
-          topicTitle: 'Noktalama İşaretleri Çalışması',
-          teacherName: 'Canan Arslan',
-          classroom: '2-B Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-      ],
-      4: [
-        ScheduleItemModel(
-          id: '1001',
-          dayIndex: 4,
-          startTime: '08:30',
-          endTime: '09:10',
-          courseName: 'Hayat Bilgisi',
-          topicTitle: 'Sağlıklı Hayat ve Temizlik',
-          teacherName: 'Canan Arslan',
-          classroom: '2-B Sınıfı',
-          status: ScheduleStatus.upcoming,
-        ),
-      ],
-    },
-  };
+  ScheduleStatus _resolveLiveStatus(ScheduleItemModel item, int dayIndex) {
+    final now = DateTime.now();
+    final todayIdx = now.weekday - 1; // 0..6
+
+    if (todayIdx >= 0 && todayIdx <= 4) {
+      if (dayIndex < todayIdx) return ScheduleStatus.completed;
+      if (dayIndex > todayIdx) return ScheduleStatus.upcoming;
+
+      final startMins = _parseMinutes(item.startTime);
+      final endMins = _parseMinutes(item.endTime);
+      final nowMins = now.hour * 60 + now.minute;
+
+      if (startMins != null) {
+        final effectiveEnd = endMins ?? (startMins + 40);
+        if (nowMins >= startMins && nowMins <= effectiveEnd) {
+          return ScheduleStatus.active;
+        }
+        if (nowMins > effectiveEnd) {
+          return ScheduleStatus.completed;
+        }
+        return ScheduleStatus.upcoming;
+      }
+    }
+
+    return item.status;
+  }
+
+  void _ensureClassScheduleBound(String? classId) {
+    if (classId == null || classId.isEmpty) return;
+    if (_lastListenedClassId == classId) return;
+    _lastListenedClassId = classId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ScheduleViewModel>().listenToClassSchedule(classId);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final studentSchedule = _studentSchedules[_selectedStudentIndex] ?? {};
-    final dayItems = studentSchedule[_selectedDayIndex] ?? [];
+    final parentVm = context.watch<ParentProfileViewModel>();
+    final scheduleVm = context.watch<ScheduleViewModel>();
+    final profileState = parentVm.state;
+
+    _ensureClassScheduleBound(profileState.selectedClassId);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            SvgPicture.asset(
+              AppAssets.classIcon,
+              width: 20,
+              height: 20,
+              colorFilter: const ColorFilter.mode(
+                AppColors.secondaryColor,
+                BlendMode.srcIn,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Text(
+              'Ders Programı',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                fontFamily: 'Sora',
+                color: Colors.black87,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (profileState.isChildrenLoading && profileState.children.isEmpty)
+          _buildLoadingCard()
+        else if (profileState.children.isEmpty)
+          _buildNoStudentLinkedCard(context)
+        else
+          _buildScheduleContent(
+            context: context,
+            parentVm: parentVm,
+            scheduleState: scheduleVm.state,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildLoadingCard() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderColor, width: 2),
+      ),
+      child: const Center(
+        child: CircularProgressIndicator(color: AppColors.secondaryColor),
+      ),
+    );
+  }
+
+  Widget _buildNoStudentLinkedCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.activeBorderColor, width: 2.5),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.activeBorderColor,
+            offset: Offset(3, 3),
+            blurRadius: 0,
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          SvgPicture.asset(
+            AppAssets.schoolBagIcon,
+            width: 38,
+            height: 38,
+            colorFilter: const ColorFilter.mode(
+              AppColors.secondaryColor,
+              BlendMode.srcIn,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Öğrencinizi Sınıfa Bağlayın',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              fontFamily: 'Sora',
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Çocuğunuzun canlı ders programını, ödevlerini ve kazanım yolunu görmek için öğretmeninizin paylaştığı sınıf davet kodunu girin.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              fontFamily: 'Sora',
+              color: Colors.black54,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 16),
+          CustomButton(
+            borderRadius: 16,
+            borderColor: AppColors.activeBorderColor,
+            borderWidth: 2,
+            backgroundColor: AppColors.secondaryColor,
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.activeBorderColor,
+                offset: Offset(3, 3),
+                blurRadius: 0,
+              ),
+            ],
+            onPressButton: () {
+              JoinClassDialog.show(context);
+            },
+            child: const Text(
+              'Davet Kodu İle Öğrenci Bağla',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                fontFamily: 'Sora',
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScheduleContent({
+    required BuildContext context,
+    required ParentProfileViewModel parentVm,
+    required ScheduleState scheduleState,
+  }) {
+    final profileState = parentVm.state;
+    final selectedStudent = profileState.selectedStudent!;
+    final selectorItems = profileState.selectorItems;
+
+    final dayItems = scheduleState.items
+        .where((item) => item.dayIndex == _selectedDayIndex)
+        .map(
+          (item) => item.copyWith(
+            status: _resolveLiveStatus(item, _selectedDayIndex),
+          ),
+        )
+        .toList();
+
     final activeItem = dayItems.cast<ScheduleItemModel?>().firstWhere(
           (item) => item?.status == ScheduleStatus.active,
           orElse: () => null,
         );
 
-    final selectedStudent = _students[_selectedStudentIndex];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Başlık alanı ve Öğrenci İsmi
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Row(
-              children: [
-                Icon(
-                  Icons.calendar_today_rounded,
-                  size: 20,
-                  color: AppColors.secondaryColor,
-                ),
-                SizedBox(width: 8),
-                Text(
-                  'Ders Programı',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: 'Sora',
-                    color: Colors.black87,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        // Öğrenci Seçici (Multi-Student Selector Bar)
         StudentSelectorWidget(
-          students: _students,
-          selectedIndex: _selectedStudentIndex,
+          students: selectorItems,
+          selectedIndex: profileState.safeSelectedIndex,
           onStudentSelected: (index) {
-            setState(() {
-              _selectedStudentIndex = index;
-            });
+            parentVm.selectStudent(index);
           },
         ),
         const SizedBox(height: 12),
-
-        // Gün Seçici (Day Selector Tabs)
         DaySelectorWidget(
           selectedIndex: _selectedDayIndex,
           onDaySelected: (index) {
@@ -369,8 +263,6 @@ class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
           },
         ),
         const SizedBox(height: 14),
-
-        // Canlı / Aktif Ders Uyarısı Banner'ı (Varsa)
         if (activeItem != null) ...[
           Container(
             padding: const EdgeInsets.all(12),
@@ -403,7 +295,7 @@ class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ŞU AN DERSTE (${selectedStudent.name.split(' ').first})',
+                        'ŞU AN DERSTE (${selectedStudent.firstName})',
                         style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
@@ -434,7 +326,9 @@ class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    '${activeItem.startTime} - ${activeItem.endTime}',
+                    activeItem.endTime.isNotEmpty
+                        ? '${activeItem.startTime} - ${activeItem.endTime}'
+                        : activeItem.startTime,
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -448,9 +342,9 @@ class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
           ),
           const SizedBox(height: 14),
         ],
-
-        // Günlük Ders Çizelgesi Akışı
-        if (dayItems.isEmpty)
+        if (scheduleState.isLoading && dayItems.isEmpty)
+          _buildLoadingCard()
+        else if (dayItems.isEmpty)
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -458,22 +352,21 @@ class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.borderColor, width: 2),
             ),
-            child: const Center(
+            child: Center(
               child: Text(
-                'Bu gün için ders kaydı bulunmuyor.',
-                style: TextStyle(
-                  fontSize: 14,
+                '${DaySelectorWidget.defaultDays[_selectedDayIndex].name} günü için öğretmen tarafından eklenmiş ders kaydı bulunmuyor.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey,
+                  color: Colors.black54,
                   fontFamily: 'Sora',
                 ),
               ),
             ),
           )
         else
-          ...dayItems.map(
-            (item) => ScheduleCardWidget(item: item),
-          ),
+          ...dayItems.map((item) => ScheduleCardWidget(item: item)),
       ],
     );
   }

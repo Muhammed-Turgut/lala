@@ -22,8 +22,18 @@ class _TeacherHomeworkAnalyticsViewState
   Widget build(BuildContext context) {
     final classVm = context.watch<ClassViewModel>();
     final students = classVm.state.students;
+    final liveHomework = classVm.state.homeworks.firstWhere(
+      (hw) => hw.id == widget.homework.id,
+      orElse: () => widget.homework,
+    );
 
-    final completedCount = (students.length * 0.75).round();
+    final completedCount = students
+        .where((s) => liveHomework.isCompletedFor(s.uid))
+        .length;
+    final completionRatio = students.isEmpty
+        ? 0.0
+        : (completedCount / students.length).clamp(0.0, 1.0);
+    final completionPercent = (completionRatio * 100).round();
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
@@ -228,7 +238,7 @@ class _TeacherHomeworkAnalyticsViewState
                                 ),
                               ),
                               Text(
-                                '$completedCount / ${students.length} Öğrenci (%75)',
+                                '$completedCount / ${students.length} Öğrenci (%$completionPercent)',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
@@ -241,10 +251,10 @@ class _TeacherHomeworkAnalyticsViewState
                           const SizedBox(height: 12),
                           ClipRRect(
                             borderRadius: BorderRadius.circular(10),
-                            child: const LinearProgressIndicator(
-                              value: 0.75,
+                            child: LinearProgressIndicator(
+                              value: completionRatio,
                               minHeight: 12,
-                              backgroundColor: Color(0xFFE8F5E9),
+                              backgroundColor: AppColors.inactiveBorder,
                               color: AppColors.approveColor,
                             ),
                           ),
@@ -290,10 +300,8 @@ class _TeacherHomeworkAnalyticsViewState
                       )
                     else
                       ...students.asMap().entries.map((entry) {
-                        final index = entry.key;
                         final student = entry.value;
-                        final isDone = index < completedCount;
-                        final aiScore = 85 + (index * 3) % 15;
+                        final isDone = liveHomework.isCompletedFor(student.uid);
 
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),
@@ -354,13 +362,13 @@ class _TeacherHomeworkAnalyticsViewState
                                     const SizedBox(height: 2),
                                     Text(
                                       isDone
-                                          ? '🤖 AI Değerlendirmesi: Tamamlandı'
-                                          : 'Henüz teslim etmedi',
+                                          ? 'Veli / Öğrenci Tarafından Tamamlandı'
+                                          : 'Henüz teslim edilmedi',
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontFamily: 'Sora',
                                         color: isDone
-                                            ? AppColors.purpleColor
+                                            ? AppColors.approveBorderColor
                                             : Colors.grey[600],
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -380,7 +388,7 @@ class _TeacherHomeworkAnalyticsViewState
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  isDone ? 'Puan: $aiScore' : 'Eksik',
+                                  isDone ? 'Tamam' : 'Eksik',
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,

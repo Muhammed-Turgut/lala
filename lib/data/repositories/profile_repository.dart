@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:lala/core/errors/app_error.dart';
 import 'package:lala/core/errors/app_exception.dart';
 import 'package:lala/core/models/parent_model.dart';
@@ -11,6 +13,10 @@ abstract interface class ProfileRepository {
   Future<ParentModel?> getParentProfile(String uid);
   Stream<ParentModel?> streamParentProfile(String uid);
   Future<void> updateParentProfile(ParentModel parent);
+  Future<String> uploadParentAvatar({
+    required String parentUid,
+    required File imageFile,
+  });
 
   Future<TeacherModel?> getTeacherProfile(String uid);
   Stream<TeacherModel?> streamTeacherProfile(String uid);
@@ -23,6 +29,7 @@ abstract interface class ProfileRepository {
   );
 
   Future<List<StudentModel>> getStudentsForParent(List<String> childUids);
+  Future<List<StudentModel>> resolveChildrenForParent(ParentModel parent);
   Future<List<StudentModel>> getStudentsByClass(String classId);
   Future<StudentModel?> getStudent(String studentId);
   Future<void> saveStudent(StudentModel student);
@@ -31,10 +38,16 @@ abstract interface class ProfileRepository {
 class FirebaseProfileRepository implements ProfileRepository {
   static const _requestTimeout = Duration(seconds: 15);
 
-  FirebaseProfileRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+  FirebaseProfileRepository({
+    FirebaseFirestore? firestore,
+    FirebaseStorage? storage,
+  })  : _firestore = firestore ?? FirebaseFirestore.instance,
+        _storage = storage;
 
   final FirebaseFirestore _firestore;
+  final FirebaseStorage? _storage;
+
+  FirebaseStorage get _storageInstance => _storage ?? FirebaseStorage.instance;
 
   CollectionReference<Map<String, dynamic>> get _parentsRef =>
       _firestore.collection('parents');
@@ -44,6 +57,9 @@ class FirebaseProfileRepository implements ProfileRepository {
 
   CollectionReference<Map<String, dynamic>> get _studentsRef =>
       _firestore.collection('students');
+
+  CollectionReference<Map<String, dynamic>> get _classesRef =>
+      _firestore.collection('classes');
 
   @override
   Future<ParentModel?> getParentProfile(String uid) async {
@@ -73,6 +89,28 @@ class FirebaseProfileRepository implements ProfileRepository {
           .doc(parent.uid)
           .set(parent.toMap(), SetOptions(merge: true))
           .timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<String> uploadParentAvatar({
+    required String parentUid,
+    required File imageFile,
+  }) async {
+    try {
+      final ref = _storageInstance
+          .ref()
+          .child('parents')
+          .child(parentUid)
+          .child('avatar.jpg');
+      final task = await ref
+          .putFile(imageFile)
+          .timeout(const Duration(seconds: 45));
+      return await task.ref.getDownloadURL();
     } on FirebaseException {
       rethrow;
     } on TimeoutException {
@@ -160,7 +198,6 @@ class FirebaseProfileRepository implements ProfileRepository {
   ) async {
     if (childUids.isEmpty) return const [];
     try {
-      // If <= 30 items, can use whereIn
       final chunks = <List<String>>[];
       for (var i = 0; i < childUids.length; i += 30) {
         chunks.add(
@@ -178,10 +215,111 @@ class FirebaseProfileRepository implements ProfileRepository {
             .get()
             .timeout(_requestTimeout);
         results.addAll(
-          snapshot.docs.map((doc) => StudentModel.fromMap(doc.data())),
+          snapshot.docs.map((doc) => StudentModel.fromMap(doc.data(), doc.id)),
         );
       }
       return results;
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<List<StudentModel>> resolveChildrenForParent(ParentModel parent) async {
+    if (parent.childUids.isEmpty) return const [];
+    try {
+      final resolvedByUid = <String, StudentModel>{};
+
+      // 1. Öncelikle childClassMap üzerinden classes/{classId}/students/{uid} belgelerini oku
+      for (final studentUid in parent.childUids) {
+        final mappedClassId = parent.childClassMap[studentUid];
+        if (mappedClassId != null && mappedClassId.isNotEmpty) {
+          final snap = await _classesRef
+              .doc(mappedClassId)
+              .collection('students')
+              .doc(studentUid)
+              .get()
+              .timeout(_requestTimeout);
+          if (snap.exists && snap.data() != null) {
+            final parsed = StudentModel.fromMap(snap.data()!, snap.id);
+            resolvedByUid[studentUid] = parsed.copyWith(
+              classId: parsed.classId ?? mappedClassId,
+            );
+          }
+        }
+      }
+
+      // 2. Eksik kalan öğrencileri kök students koleksiyonundan tamamla
+      final remainingAfterClassMap = parent.childUids
+          .where((uid) => !resolvedByUid.containsKey(uid))
+          .toList();
+      if (remainingAfterClassMap.isNotEmpty) {
+        final rootStudents = await getStudentsForParent(remainingAfterClassMap);
+        for (final st in rootStudents) {
+          resolvedByUid[st.uid] = st;
+        }
+      }
+
+      // 3. Hâlâ bulunamayan (eski bağlantılı) öğrenciler varsa classes.studentUids üzerinden bul ve iyileştir
+      final stillUnresolved = parent.childUids
+          .where((uid) => !resolvedByUid.containsKey(uid))
+          .toList();
+      for (final unresolvedUid in stillUnresolved) {
+        final classQuery = await _classesRef
+            .where('studentUids', arrayContains: unresolvedUid)
+            .limit(1)
+            .get()
+            .timeout(_requestTimeout);
+        if (classQuery.docs.isNotEmpty) {
+          final classDoc = classQuery.docs.first;
+          final stSnap = await classDoc.reference
+              .collection('students')
+              .doc(unresolvedUid)
+              .get()
+              .timeout(_requestTimeout);
+          if (stSnap.exists && stSnap.data() != null) {
+            final parsed = StudentModel.fromMap(stSnap.data()!, stSnap.id);
+            final healed = parsed.copyWith(
+              classId: classDoc.id,
+              className:
+                  parsed.className ?? (classDoc.data()['name'] as String?),
+              schoolName: parsed.schoolName ??
+                  (classDoc.data()['schoolName'] as String?),
+            );
+            resolvedByUid[unresolvedUid] = healed;
+            await _studentsRef
+                .doc(unresolvedUid)
+                .set(healed.toMap(), SetOptions(merge: true))
+                .timeout(_requestTimeout);
+          }
+        }
+      }
+
+      // 4. classId alanı eksik olan öğrenciler için de sınıf eşlemesini tamamla
+      for (final entry in resolvedByUid.entries.toList()) {
+        final st = entry.value;
+        if (st.classId == null || st.classId!.isEmpty) {
+          final classQuery = await _classesRef
+              .where('studentUids', arrayContains: st.uid)
+              .limit(1)
+              .get()
+              .timeout(_requestTimeout);
+          if (classQuery.docs.isNotEmpty) {
+            final classDoc = classQuery.docs.first;
+            resolvedByUid[entry.key] = st.copyWith(
+              classId: classDoc.id,
+              className: st.className ?? (classDoc.data()['name'] as String?),
+            );
+          }
+        }
+      }
+
+      return parent.childUids
+          .where(resolvedByUid.containsKey)
+          .map((uid) => resolvedByUid[uid]!)
+          .toList();
     } on FirebaseException {
       rethrow;
     } on TimeoutException {
@@ -197,7 +335,7 @@ class FirebaseProfileRepository implements ProfileRepository {
           .get()
           .timeout(_requestTimeout);
       return snapshot.docs
-          .map((doc) => StudentModel.fromMap(doc.data()))
+          .map((doc) => StudentModel.fromMap(doc.data(), doc.id))
           .toList();
     } on FirebaseException {
       rethrow;
@@ -209,9 +347,10 @@ class FirebaseProfileRepository implements ProfileRepository {
   @override
   Future<StudentModel?> getStudent(String studentId) async {
     try {
-      final doc = await _studentsRef.doc(studentId).get().timeout(_requestTimeout);
+      final doc =
+          await _studentsRef.doc(studentId).get().timeout(_requestTimeout);
       if (!doc.exists || doc.data() == null) return null;
-      return StudentModel.fromMap(doc.data()!);
+      return StudentModel.fromMap(doc.data()!, doc.id);
     } on FirebaseException {
       rethrow;
     } on TimeoutException {

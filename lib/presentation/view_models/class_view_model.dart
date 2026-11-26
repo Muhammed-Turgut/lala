@@ -192,6 +192,24 @@ class ClassViewModel extends BaseViewModel<ClassState> {
     return result ?? false;
   }
 
+  Future<bool> toggleStudentHomeworkCompletion({
+    required String classId,
+    required String homeworkId,
+    required String studentUid,
+    required bool isCompleted,
+  }) async {
+    final result = await executeWithErrorHandling<bool>(() async {
+      await _service.toggleStudentHomeworkCompletion(
+        classId: classId,
+        homeworkId: homeworkId,
+        studentUid: studentUid,
+        isCompleted: isCompleted,
+      );
+      return true;
+    });
+    return result ?? false;
+  }
+
   Future<bool> addFeed({
     required String classId,
     required String title,
@@ -361,6 +379,7 @@ class ClassViewModel extends BaseViewModel<ClassState> {
       courses: courses,
       schoolName: schoolName?.trim(),
       inviteCode: inviteCode,
+      classTeacherUid: teacherUid,
       teacherUids: [teacherUid],
       studentUids: const [],
       studentCount: 0,

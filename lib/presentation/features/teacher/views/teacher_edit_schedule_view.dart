@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/core/constants/meb_curriculum_data.dart';
 import 'package:lala/core/models/class_model.dart';
 import 'package:lala/core/models/schedule_item_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
@@ -252,26 +253,25 @@ class _TeacherEditScheduleViewState extends State<TeacherEditScheduleView> {
             ? selectedClass.schoolName!
             : 'Okul Belirtilmedi');
 
-    final List<String> activeCourses = selectedClass != null && selectedClass.courses.isNotEmpty
-        ? selectedClass.courses
-        : (selectedClass?.isMiddleSchool == true
-            ? const [
-                'Matematik',
-                'Türkçe',
-                'Fen Bilimleri',
-                'Sosyal Bilgiler',
-                'İngilizce',
-                'Din Kültürü',
-                'T.C. İnkılap Tarihi',
-              ]
-            : const [
-                'Matematik',
-                'Türkçe',
-                'Hayat Bilgisi',
-                'Fen Bilimleri',
-                'Görsel Sanatlar',
-                'Müzik',
-              ]);
+    final mebCourses = selectedClass != null
+        ? MebCurriculumData.coursesForGrade(selectedClass.gradeLevel)
+            .map((e) => e.displayName)
+            .toList()
+        : const <String>[];
+
+    final List<String> activeCourses =
+        selectedClass != null && selectedClass.courses.isNotEmpty
+            ? selectedClass.courses
+            : (mebCourses.isNotEmpty
+                ? mebCourses
+                : const [
+                    'Matematik',
+                    'Türkçe',
+                    'Hayat Bilgisi',
+                    'Fen Bilimleri',
+                    'Görsel Sanatlar',
+                    'Müzik',
+                  ]);
 
     if (_selectedCourseName == null && activeCourses.isNotEmpty) {
       _selectedCourseName = activeCourses.first;

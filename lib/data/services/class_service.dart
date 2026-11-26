@@ -64,6 +64,20 @@ class ClassService {
     );
   }
 
+  Future<void> toggleStudentHomeworkCompletion({
+    required String classId,
+    required String homeworkId,
+    required String studentUid,
+    required bool isCompleted,
+  }) {
+    return _repository.toggleStudentHomeworkCompletion(
+      classId: classId,
+      homeworkId: homeworkId,
+      studentUid: studentUid,
+      isCompleted: isCompleted,
+    );
+  }
+
   Future<List<ClassFeedModel>> getFeeds(String classId) {
     return _repository.getFeeds(classId: classId);
   }

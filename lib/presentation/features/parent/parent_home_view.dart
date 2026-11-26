@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
@@ -6,7 +7,14 @@ import 'package:lala/presentation/features/parent/taps/learn_view.dart';
 import 'package:lala/presentation/features/parent/taps/main_view.dart';
 import 'package:lala/presentation/features/parent/taps/message_view.dart';
 import 'package:lala/presentation/features/parent/taps/profile_view.dart';
+import 'package:lala/presentation/view_models/attendance_view_model.dart';
+import 'package:lala/presentation/view_models/chat_view_model.dart';
+import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/curriculum_view_model.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
+import 'package:lala/presentation/view_models/schedule_view_model.dart';
 import 'package:lala/presentation/widgets/home/custom_bottom_nav_bar.dart';
+import 'package:provider/provider.dart';
 
 class ParentHomeView extends StatefulWidget {
   const ParentHomeView({super.key});
@@ -16,7 +24,7 @@ class ParentHomeView extends StatefulWidget {
 }
 
 class _ParentHomeViewState extends State<ParentHomeView> {
-  int _currentIndex = 0;
+  String _lastSyncedContextKey = '';
 
   static const _parentNavItems = [
     BottomNavItem(label: 'Ana Sayfa', svgAsset: AppAssets.homeIcon),
@@ -35,9 +43,52 @@ class _ParentHomeViewState extends State<ParentHomeView> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        context.read<ParentProfileViewModel>().initialize(user.uid);
+        context.read<ChatViewModel>().listenToUserChats(user.uid);
+      }
+    });
+  }
+
+  void _syncSelectedStudentStreams(ParentProfileState profileState) {
+    final student = profileState.selectedStudent;
+    final classId = profileState.selectedClassId ?? '';
+    final selectedClass = profileState.selectedClass;
+    final syncKey = '${student?.uid ?? ''}|$classId|${selectedClass?.id ?? ''}';
+
+    if (syncKey == _lastSyncedContextKey) return;
+    _lastSyncedContextKey = syncKey;
+
+    if (student == null || classId.isEmpty) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ClassViewModel>().selectClass(classId);
+      context.read<ScheduleViewModel>().listenToClassSchedule(classId);
+      context.read<AttendanceViewModel>().listenToStudentAttendanceOnDate(
+            classId: classId,
+            date: AttendanceViewModel.todayIsoDate(),
+            studentId: student.uid,
+          );
+      if (selectedClass != null) {
+        context.read<CurriculumViewModel>().bindToClass(selectedClass);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final safeIndex = _currentIndex < _parentPages.length
-        ? _currentIndex
+    final parentVm = context.watch<ParentProfileViewModel>();
+    _syncSelectedStudentStreams(parentVm.state);
+
+    final currentIndex = parentVm.state.currentTabIndex;
+    final safeIndex = currentIndex < _parentPages.length
+        ? currentIndex
         : _parentPages.length - 1;
 
     return Scaffold(
@@ -47,9 +98,7 @@ class _ParentHomeViewState extends State<ParentHomeView> {
         items: _parentNavItems,
         currentIndex: safeIndex,
         onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
+          parentVm.setTabIndex(index);
         },
       ),
     );

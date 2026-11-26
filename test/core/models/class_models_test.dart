@@ -10,13 +10,14 @@ import 'package:lala/core/models/schedule_item_model.dart';
 
 void main() {
   group('ClassHomeworkModel', () {
-    test('serializes to and from a map', () {
+    test('serializes to and from a map including per-student completion', () {
       final hw = ClassHomeworkModel(
         id: 'hw-1',
         courseName: 'Matematik',
         description: 'Kesirler testi',
         dueDate: 'Yarın, 17:00',
-        isCompleted: true,
+        isCompleted: false,
+        completedStudentUids: const ['s1'],
         classId: '4-A',
         teacherUid: 't1',
         createdAt: DateTime.utc(2026, 11, 24),
@@ -26,7 +27,8 @@ void main() {
       final fromMap = ClassHomeworkModel.fromMap(map, 'hw-1');
       expect(fromMap.id, 'hw-1');
       expect(fromMap.courseName, 'Matematik');
-      expect(fromMap.isCompleted, true);
+      expect(fromMap.isCompletedFor('s1'), isTrue);
+      expect(fromMap.isCompletedFor('s2'), isFalse);
       expect(fromMap.classId, '4-A');
     });
   });
@@ -55,7 +57,7 @@ void main() {
 
   group('ScheduleItemModel', () {
     test('serializes to and from a map', () {
-      final item = const ScheduleItemModel(
+      const item = ScheduleItemModel(
         id: 'sch-1',
         dayIndex: 0,
         startTime: '09:00',
@@ -77,7 +79,7 @@ void main() {
 
   group('AttendanceRecordModel', () {
     test('serializes to and from a map', () {
-      final record = AttendanceRecordModel(
+      const record = AttendanceRecordModel(
         id: 'att-1',
         classId: '4-A',
         studentId: 's1',
@@ -114,25 +116,35 @@ void main() {
   });
 
   group('ChatItemModel & ChatMessageModel', () {
-    test('serializes chat item and message', () {
-      final chat = ChatItemModel(
+    test('resolves viewer-specific titles and serializes chat & message', () {
+      const chat = ChatItemModel(
         id: 'c1',
         studentIndex: 0,
-        title: 'Öğretmen Veli Grubu',
-        subtitle: '4-A',
+        title: 'Ayla Yılmaz (Deniz Velisi)',
+        subtitle: '4-A Velisi',
         lastMessage: 'Merhaba',
         time: '14:00',
-        category: ChatCategory.groups,
-        participantUids: const ['t1', 'p1'],
+        category: ChatCategory.teachers,
+        participantUids: ['t1', 'p1'],
+        teacherUid: 't1',
+        teacherName: 'Canan Arslan',
+        teacherBranch: 'Sınıf Öğretmeni',
+        parentUid: 'p1',
+        parentName: 'Ayla Yılmaz',
+        studentName: 'Deniz',
+        className: '4-A',
       );
       final fromChat = ChatItemModel.fromMap(chat.toMap(), 'c1');
-      expect(fromChat.category, ChatCategory.groups);
+      expect(fromChat.displayTitleFor('p1'), 'Canan Arslan');
+      expect(fromChat.displaySubtitleFor('p1'), 'Sınıf Öğretmeni (4-A)');
+      expect(fromChat.displayTitleFor('t1'), 'Ayla Yılmaz (Deniz Velisi)');
+      expect(fromChat.displaySubtitleFor('t1'), '4-A Velisi');
 
-      final message = ChatMessageModel(
+      const message = ChatMessageModel(
         id: 'm1',
         chatId: 'c1',
         senderUid: 'p1',
-        senderName: 'Veli',
+        senderName: 'Ayla Yılmaz',
         text: 'Teşekkürler',
         time: '14:01',
         isMe: true,

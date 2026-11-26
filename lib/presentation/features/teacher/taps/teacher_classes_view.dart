@@ -14,12 +14,15 @@ import 'package:lala/core/models/class_homework_model.dart';
 import 'package:lala/core/models/class_model.dart';
 import 'package:lala/core/models/student_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/curriculum_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
+import 'package:lala/presentation/widgets/curriculum/teacher_curriculum_section_widget.dart';
 import 'package:lala/presentation/widgets/dialogs/add_student_dialog.dart';
 import 'package:lala/presentation/widgets/dialogs/create_class_dialog.dart';
+import 'package:lala/presentation/widgets/dialogs/teacher_join_class_dialog.dart';
 import 'package:lala/presentation/widgets/home/instagram_gallery_post_card.dart';
 import 'package:provider/provider.dart';
 
@@ -350,6 +353,22 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
           orElse: () => classes.isNotEmpty ? classes.first : null,
         );
 
+    final curriculumBoundId =
+        context.select<CurriculumViewModel, String?>((vm) => vm.state.boundClass?.id);
+    if (selectedClass != null && curriculumBoundId != selectedClass.id) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final user = FirebaseAuth.instance.currentUser;
+        final teacher = context.read<TeacherProfileViewModel>().state.teacher;
+        context.read<CurriculumViewModel>().bindToClass(
+              selectedClass,
+              currentTeacherUid: user?.uid,
+              currentTeacherName: teacher?.fullName,
+              currentTeacherBranchKey: teacher?.effectiveBranchKey,
+            );
+      });
+    }
+
     final homeworks = classVm.state.homeworks;
     final feeds = classVm.state.feeds;
     final gallery = classVm.state.gallery;
@@ -487,6 +506,16 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
               const SizedBox(height: 24),
 
               // Sınıf Fotoğraf Galerisi Modülü
+              if (selectedClass != null) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: TeacherCurriculumSectionWidget(
+                    selectedClass: selectedClass,
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
+
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: _buildClassGallery(gallery),
@@ -688,6 +717,40 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () async {
+              final requested = await TeacherJoinClassDialog.show(context);
+              if (requested == true && mounted) {
+                final uid = FirebaseAuth.instance.currentUser?.uid;
+                if (uid != null) {
+                  context.read<ClassViewModel>().loadTeacherClasses(uid);
+                }
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.purpleColor.withAlpha(20),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppColors.purpleColor,
+                  width: 2,
+                ),
+              ),
+              child: const Center(
+                child: Text(
+                  'Koda Göre Katıl',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: 'Sora',
+                    color: AppColors.purpleColor,
+                  ),
+                ),
               ),
             ),
           ),

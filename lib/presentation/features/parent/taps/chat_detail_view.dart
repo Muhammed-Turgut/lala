@@ -4,6 +4,7 @@ import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/chat_item_model.dart';
 import 'package:lala/core/models/chat_message_model.dart';
 import 'package:lala/presentation/view_models/chat_view_model.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
@@ -26,29 +27,63 @@ class _ChatDetailViewState extends State<ChatDetailView> {
   final TextEditingController _messageController = TextEditingController();
   bool _isSending = false;
 
-  static const List<ChatMessageModel> _defaultMessages = [
-    ChatMessageModel(
-      id: 'm1',
-      chatId: 'default',
-      senderName: 'Veli',
-      text: 'İyi günler hocam. Yarınki etkinlik saat kaçtaydı acaba?',
-      time: '14:30',
-      isMe: false,
-    ),
-    ChatMessageModel(
-      id: 'm2',
-      chatId: 'default',
-      senderName: 'Canan Öğretmen',
-      text: 'Merhaba velimiz. Etkinliğimiz sabah 10:00da başlayacaktır.',
-      time: '14:32',
-      isMe: true,
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        context.read<ChatViewModel>().markChatAsRead(
+              chatId: widget.chatItem.id,
+              userUid: user.uid,
+            );
+      }
+    });
+  }
 
   @override
   void dispose() {
     _messageController.dispose();
     super.dispose();
+  }
+
+  ({String senderName, bool isTeacher}) _resolveSenderIdentity(User user) {
+    final parentState = context.read<ParentProfileViewModel>().state;
+    final teacherState = context.read<TeacherProfileViewModel>().state;
+
+    if (parentState.parent != null && parentState.parent!.uid == user.uid) {
+      return (senderName: parentState.displayName, isTeacher: false);
+    }
+
+    if (teacherState.teacher != null && teacherState.teacher!.uid == user.uid) {
+      return (
+        senderName: teacherState.displayName.isNotEmpty
+            ? teacherState.displayName
+            : 'Öğretmen',
+        isTeacher: true,
+      );
+    }
+
+    if (widget.chatItem.parentUid == user.uid) {
+      return (
+        senderName: widget.chatItem.parentName ?? user.displayName ?? 'Veli',
+        isTeacher: false,
+      );
+    }
+
+    if (widget.chatItem.teacherUid == user.uid) {
+      return (
+        senderName:
+            widget.chatItem.teacherName ?? user.displayName ?? 'Öğretmen',
+        isTeacher: true,
+      );
+    }
+
+    return (
+      senderName: user.displayName ?? 'Kullanıcı',
+      isTeacher: false,
+    );
   }
 
   Future<void> _sendMessage() async {
@@ -58,21 +93,17 @@ class _ChatDetailViewState extends State<ChatDetailView> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    final teacherVm = context.read<TeacherProfileViewModel>();
-    final senderName = teacherVm.state.displayName.isNotEmpty
-        ? teacherVm.state.displayName
-        : (user.displayName ?? 'Öğretmen');
+    final sender = _resolveSenderIdentity(user);
 
     setState(() => _isSending = true);
-
     _messageController.clear();
 
     await context.read<ChatViewModel>().sendMessage(
           chatId: widget.chatItem.id,
           senderId: user.uid,
-          senderName: senderName,
+          senderName: sender.senderName,
           text: text,
-          isTeacher: true,
+          isTeacher: sender.isTeacher,
         );
 
     if (!mounted) return;
@@ -82,6 +113,10 @@ class _ChatDetailViewState extends State<ChatDetailView> {
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    final currentUid = user?.uid;
+    final displayTitle = widget.chatItem.displayTitleFor(currentUid);
+    final displaySubtitle = widget.chatItem.displaySubtitleFor(currentUid);
+    final avatarInitials = widget.chatItem.avatarInitialsFor(currentUid);
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
@@ -103,10 +138,11 @@ class _ChatDetailViewState extends State<ChatDetailView> {
               radius: 16,
               backgroundColor: Colors.white,
               child: Text(
-                widget.chatItem.title.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join(),
+                avatarInitials,
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
+                  fontFamily: 'Sora',
                   color: AppColors.secondaryColor,
                 ),
               ),
@@ -117,7 +153,7 @@ class _ChatDetailViewState extends State<ChatDetailView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.chatItem.title,
+                    displayTitle,
                     style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -128,9 +164,12 @@ class _ChatDetailViewState extends State<ChatDetailView> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    widget.chatItem.subtitle,
+                    displaySubtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 11,
+                      fontFamily: 'Sora',
                       color: Colors.white70,
                     ),
                   ),
@@ -142,17 +181,41 @@ class _ChatDetailViewState extends State<ChatDetailView> {
       ),
       body: Column(
         children: [
-          // Canlı Firestore Mesaj Akışı Listesi
           Expanded(
             child: StreamBuilder<List<ChatMessageModel>>(
               stream: context.read<ChatViewModel>().streamChatMessages(
                     chatId: widget.chatItem.id,
-                    currentUserId: user?.uid,
+                    currentUserId: currentUid,
                   ),
               builder: (context, snapshot) {
-                final liveMessages = snapshot.data ?? const [];
-                final messages =
-                    liveMessages.isNotEmpty ? liveMessages : _defaultMessages;
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.secondaryColor,
+                    ),
+                  );
+                }
+
+                final messages = snapshot.data ?? const [];
+                if (messages.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Text(
+                        '$displayTitle ile sohbet başlatıldı.\nİlk mesajınızı aşağıdan gönderebilirsiniz.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Sora',
+                          color: Colors.black54,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  );
+                }
 
                 return ListView.builder(
                   padding: const EdgeInsets.all(16),
@@ -165,11 +228,9 @@ class _ChatDetailViewState extends State<ChatDetailView> {
               },
             ),
           ),
-
-          // Alt Mesaj Yazma Alanı (CustomTextField + CustomButton)
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: Colors.white,
               border: Border(
                 top: BorderSide(color: AppColors.borderColor, width: 2),
@@ -246,7 +307,8 @@ class _ChatDetailViewState extends State<ChatDetailView> {
           ),
           boxShadow: [
             BoxShadow(
-              color: isMe ? AppColors.activeBorderColor : AppColors.borderColor,
+              color:
+                  isMe ? AppColors.activeBorderColor : AppColors.borderColor,
               offset: const Offset(2, 2),
               blurRadius: 0,
             ),
@@ -256,6 +318,18 @@ class _ChatDetailViewState extends State<ChatDetailView> {
           crossAxisAlignment:
               isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
+            if (!isMe && message.senderName.trim().isNotEmpty) ...[
+              Text(
+                message.senderName,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Sora',
+                  color: AppColors.secondaryColor,
+                ),
+              ),
+              const SizedBox(height: 2),
+            ],
             Text(
               message.text,
               style: TextStyle(
@@ -272,7 +346,8 @@ class _ChatDetailViewState extends State<ChatDetailView> {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: isMe ? Colors.white70 : Colors.grey[600],
+                fontFamily: 'Sora',
+                color: isMe ? Colors.white70 : Colors.black54,
               ),
             ),
           ],

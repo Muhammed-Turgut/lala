@@ -1,10 +1,22 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/chat_item_model.dart';
+import 'package:lala/core/models/class_model.dart';
+import 'package:lala/core/models/course_assignment_model.dart';
+import 'package:lala/core/models/student_model.dart';
+import 'package:lala/data/services/profile_service.dart';
 import 'package:lala/presentation/features/parent/taps/chat_detail_view.dart';
+import 'package:lala/presentation/view_models/chat_view_model.dart';
+import 'package:lala/presentation/view_models/curriculum_view_model.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
+import 'package:lala/presentation/widgets/common/common_message_bar.dart';
+import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
+import 'package:lala/presentation/widgets/dialogs/join_class_dialog.dart';
+import 'package:provider/provider.dart';
 
 class ParentMessageView extends StatefulWidget {
   const ParentMessageView({super.key});
@@ -18,63 +30,18 @@ class _ParentMessageViewState extends State<ParentMessageView> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
-  static const List<ChatItemModel> _chats = [
-    ChatItemModel(
-      id: 'c1',
-      studentIndex: 0,
-      title: 'Canan Arslan',
-      subtitle: 'Sınıf Öğretmeni (4-A)',
-      lastMessage: 'Yarınki bilim müzesi gezisi için izin belgelerini unutmayınız.',
-      time: '14:32',
-      category: ChatCategory.teachers,
-      unreadCount: 2,
-      isOnline: true,
-    ),
-    ChatItemModel(
-      id: 'c2',
-      studentIndex: 0,
-      title: 'Ahmet Yılmaz',
-      subtitle: 'Matematik Öğretmeni',
-      lastMessage: 'Zeynep Kesirler konusundaki alıştırmaları harika tamamladı!',
-      time: '11:15',
-      category: ChatCategory.teachers,
-      unreadCount: 0,
-      isOnline: true,
-    ),
-    ChatItemModel(
-      id: 'c3',
-      studentIndex: 0,
-      title: '4-A Sınıfı Veli Grubu',
-      subtitle: '24 Üye · Canan Arslan',
-      lastMessage: 'Öğretmenimiz cuma günkü drama etkinliği malzemelerini paylaştı.',
-      time: 'Dün',
-      category: ChatCategory.groups,
-      unreadCount: 5,
-      isOnline: false,
-    ),
-    ChatItemModel(
-      id: 'c4',
-      studentIndex: 1,
-      title: 'Canan Arslan',
-      subtitle: 'Sınıf Öğretmeni (2-B)',
-      lastMessage: 'Ahmet bugün Hayat Bilgisi dersinde çok aktifti.',
-      time: '13:00',
-      category: ChatCategory.teachers,
-      unreadCount: 1,
-      isOnline: true,
-    ),
-    ChatItemModel(
-      id: 'c5',
-      studentIndex: 0,
-      title: 'Atatürk İlkokulu Müdürü',
-      subtitle: 'Okul Yönetimi Duyurusu',
-      lastMessage: 'Sayın Velilerimiz, yarıyıl veli toplantı takvimi yayınlanmıştır.',
-      time: '20 Kas',
-      category: ChatCategory.announcements,
-      unreadCount: 0,
-      isOnline: false,
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        context.read<ChatViewModel>().listenToUserChats(user.uid);
+        context.read<ParentProfileViewModel>().initialize(user.uid);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -82,20 +49,313 @@ class _ParentMessageViewState extends State<ParentMessageView> {
     super.dispose();
   }
 
-  List<ChatItemModel> get _filteredChats {
-    return _chats.where((chat) {
+  List<ChatItemModel> _filterChats(
+    List<ChatItemModel> chats,
+    String? currentUid,
+  ) {
+    final query = _searchQuery.trim().toLowerCase();
+    return chats.where((chat) {
       final matchesCategory = _selectedCategory == ChatCategory.all ||
           chat.category == _selectedCategory;
-      final matchesSearch = _searchQuery.isEmpty ||
-          chat.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          chat.lastMessage.toLowerCase().contains(_searchQuery.toLowerCase());
+      if (!matchesCategory) return false;
+      if (query.isEmpty) return true;
 
-      return matchesCategory && matchesSearch;
+      final title = chat.displayTitleFor(currentUid).toLowerCase();
+      final subtitle = chat.displaySubtitleFor(currentUid).toLowerCase();
+      final lastMsg = chat.lastMessage.toLowerCase();
+      return title.contains(query) ||
+          subtitle.contains(query) ||
+          lastMsg.contains(query);
     }).toList();
+  }
+
+  Future<void> _showStartTeacherChatSheet(BuildContext context) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      CommonMessageBar.showError(context, 'Oturum açmış veli bulunamadı.');
+      return;
+    }
+
+    final parentVm = context.read<ParentProfileViewModel>();
+    final profileState = parentVm.state;
+    final selectedStudent = profileState.selectedStudent;
+    final selectedClass = profileState.selectedClass;
+
+    if (selectedStudent == null) {
+      JoinClassDialog.show(context);
+      return;
+    }
+
+    final curriculumAssignments =
+        context.read<CurriculumViewModel>().state.assignments;
+    final profileService = context.read<ProfileService>();
+
+    final teacherOptions = await _resolveTeachersForSheet(
+      selectedClass: selectedClass,
+      assignments: curriculumAssignments,
+      profileService: profileService,
+    );
+
+    if (!context.mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final padBottom = MediaQuery.of(sheetContext).padding.bottom;
+        return Container(
+          height: MediaQuery.of(sheetContext).size.height * 0.62,
+          padding: EdgeInsets.fromLTRB(20, 20, 20, padBottom + 16),
+          decoration: const BoxDecoration(
+            color: AppColors.scaffoldColor,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+            border: Border(
+              top: BorderSide(color: AppColors.secondaryColor, width: 3),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${selectedStudent.firstName} · Öğretmene Mesaj Gönder',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Sora',
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.of(sheetContext).pop(),
+                    child: SvgPicture.asset(
+                      AppAssets.cancelIcon,
+                      width: 24,
+                      height: 24,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (teacherOptions.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.borderColor, width: 2),
+                  ),
+                  child: const Text(
+                    'Bu sınıfa henüz atanmış öğretmen bulunmuyor.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontFamily: 'Sora',
+                      color: Colors.black54,
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: teacherOptions.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (ctx, index) {
+                      final option = teacherOptions[index];
+                      return Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: AppColors.borderColor,
+                            width: 2,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    option.name,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Sora',
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    option.branch,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      fontFamily: 'Sora',
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            CustomButton(
+                              minimumSize: const Size(0, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              borderRadius: 14,
+                              borderColor: AppColors.activeBorderColor,
+                              borderWidth: 2,
+                              backgroundColor: AppColors.secondaryColor,
+                              vertical: 4,
+                              horizontal: 12,
+                              onPressButton: () async {
+                                Navigator.of(sheetContext).pop();
+                                await _startChatWithTeacher(
+                                  teacherUid: option.uid,
+                                  teacherName: option.name,
+                                  teacherBranch: option.branch,
+                                  student: selectedStudent,
+                                  classLabel: profileState
+                                      .formatStudentClassLabel(selectedStudent),
+                                );
+                              },
+                              child: const Text(
+                                'Sohbet Aç',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  fontFamily: 'Sora',
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<List<({String uid, String name, String branch})>>
+      _resolveTeachersForSheet({
+    required ClassModel? selectedClass,
+    required List<CourseAssignmentModel> assignments,
+    required ProfileService profileService,
+  }) async {
+    final coursesByUid = <String, List<String>>{};
+    final namesByUid = <String, String>{};
+
+    for (final a in assignments) {
+      if (a.hasTeacher && a.teacherUid != null) {
+        final uid = a.teacherUid!;
+        if (a.teacherName != null && a.teacherName!.trim().isNotEmpty) {
+          namesByUid[uid] = a.teacherName!.trim();
+        }
+        coursesByUid.putIfAbsent(uid, () => <String>[]).add(a.displayName);
+      }
+    }
+
+    final orderedUids = <String>[];
+    final classTeacherUid = selectedClass?.effectiveClassTeacherUid;
+    if (classTeacherUid != null && classTeacherUid.isNotEmpty) {
+      orderedUids.add(classTeacherUid);
+    }
+    for (final uid in selectedClass?.teacherUids ?? const <String>[]) {
+      if (uid.isNotEmpty && !orderedUids.contains(uid)) {
+        orderedUids.add(uid);
+      }
+    }
+    for (final uid in coursesByUid.keys) {
+      if (!orderedUids.contains(uid)) {
+        orderedUids.add(uid);
+      }
+    }
+
+    final result = <({String uid, String name, String branch})>[];
+    for (final uid in orderedUids) {
+      String? fetchedName;
+      String? fetchedSubject;
+      try {
+        final profile = await profileService.getTeacherProfile(uid);
+        if (profile != null) {
+          if (profile.fullName.isNotEmpty) fetchedName = profile.fullName;
+          fetchedSubject = profile.subject ?? profile.title;
+        }
+      } catch (_) {}
+
+      final isClassTeacher = selectedClass?.isClassTeacher(uid) ?? false;
+      final courses = coursesByUid[uid] ?? const <String>[];
+      final String branch;
+      if (isClassTeacher) {
+        branch = 'Sınıf Öğretmeni';
+      } else if (courses.isNotEmpty) {
+        branch = '${courses.take(2).join(", ")} Öğretmeni';
+      } else {
+        branch = fetchedSubject ?? 'Branş Öğretmeni';
+      }
+
+      result.add((
+        uid: uid,
+        name: fetchedName ?? namesByUid[uid] ?? 'Sınıf Öğretmeni',
+        branch: branch,
+      ));
+    }
+    return result;
+  }
+
+  Future<void> _startChatWithTeacher({
+    required String teacherUid,
+    required String teacherName,
+    required String teacherBranch,
+    required StudentModel student,
+    required String classLabel,
+  }) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    final parentName = context.read<ParentProfileViewModel>().state.displayName;
+    final chat = await context.read<ChatViewModel>().createOrGetIndividualChat(
+          teacherUid: teacherUid,
+          teacherName: teacherName,
+          teacherBranch: teacherBranch,
+          parentUid: user.uid,
+          parentName: parentName,
+          studentId: student.uid,
+          studentName: student.fullName,
+          className: classLabel,
+        );
+
+    if (!mounted || chat == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatDetailView(chatItem: chat),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    final chatVm = context.watch<ChatViewModel>();
+    final filteredChats = _filterChats(chatVm.state.chats, user?.uid);
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
       appBar: AppBar(
@@ -109,13 +369,37 @@ class _ParentMessageViewState extends State<ParentMessageView> {
         ),
         backgroundColor: AppColors.secondaryColor,
         elevation: 0,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12.0, top: 10, bottom: 10),
+            child: CustomButton(
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              borderRadius: 14,
+              borderColor: Colors.white,
+              borderWidth: 2,
+              backgroundColor: Colors.white,
+              vertical: 4,
+              horizontal: 12,
+              onPressButton: () => _showStartTeacherChatSheet(context),
+              child: const Text(
+                '+ Öğretmene Yaz',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Sora',
+                  color: AppColors.secondaryColor,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: 16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Arama Barı (CustomTextField - Mor Tema)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: CustomTextField(
@@ -143,8 +427,6 @@ class _ParentMessageViewState extends State<ParentMessageView> {
               ),
             ),
             const SizedBox(height: 14),
-
-            // Kategori Çipleri (Category Filters)
             SizedBox(
               height: 46,
               child: ListView(
@@ -154,19 +436,29 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                   _buildCategoryChip('Tümü', ChatCategory.all),
                   _buildCategoryChip('Öğretmenler', ChatCategory.teachers),
                   _buildCategoryChip('Sınıf Grupları', ChatCategory.groups),
-                  _buildCategoryChip('Okul Duyuruları', ChatCategory.announcements),
+                  _buildCategoryChip(
+                    'Okul Duyuruları',
+                    ChatCategory.announcements,
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
-
-            // Sohbet Listesi
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_filteredChats.isEmpty)
+                  if (chatVm.state.isLoading && filteredChats.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(32.0),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.secondaryColor,
+                        ),
+                      ),
+                    )
+                  else if (filteredChats.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 24.0),
                       child: Column(
@@ -176,30 +468,25 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                             width: 190,
                             height: 190,
                             fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              size: 64,
-                              color: Colors.grey,
-                            ),
                           ),
                           const SizedBox(height: 16),
                           const Text(
-                            'Henüz mesajlaşmanız bulunmuyor.',
+                            'Henüz mesajlaşmanız bulunmuyor.\nSağ üstteki "+ Öğretmene Yaz" butonuyla sınıf veya branş öğretmenleriyle iletişime geçebilirsiniz.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               fontFamily: 'Sora',
-                              color: Colors.grey,
-                              height: 1.3,
+                              color: Colors.black54,
+                              height: 1.35,
                             ),
                           ),
                         ],
                       ),
                     )
                   else
-                    ..._filteredChats.map((chat) => _buildChatItem(chat)),
+                    ...filteredChats
+                        .map((chat) => _buildChatItem(chat, user?.uid)),
                 ],
               ),
             ),
@@ -226,12 +513,16 @@ class _ParentMessageViewState extends State<ParentMessageView> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected ? AppColors.activeBorderColor : AppColors.borderColor,
+            color: isSelected
+                ? AppColors.activeBorderColor
+                : AppColors.borderColor,
             width: isSelected ? 3 : 2,
           ),
           boxShadow: [
             BoxShadow(
-              color: isSelected ? AppColors.activeBorderColor : AppColors.borderColor,
+              color: isSelected
+                  ? AppColors.activeBorderColor
+                  : AppColors.borderColor,
               offset: const Offset(2, 2),
               blurRadius: 0,
             ),
@@ -251,9 +542,19 @@ class _ParentMessageViewState extends State<ParentMessageView> {
     );
   }
 
-  Widget _buildChatItem(ChatItemModel chat) {
+  Widget _buildChatItem(ChatItemModel chat, String? currentUid) {
+    final displayTitle = chat.displayTitleFor(currentUid);
+    final displaySubtitle = chat.displaySubtitleFor(currentUid);
+    final initials = chat.avatarInitialsFor(currentUid);
+
     return GestureDetector(
       onTap: () {
+        if (currentUid != null && currentUid.isNotEmpty) {
+          context.read<ChatViewModel>().markChatAsRead(
+                chatId: chat.id,
+                userUid: currentUid,
+              );
+        }
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -286,7 +587,6 @@ class _ParentMessageViewState extends State<ParentMessageView> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Avatar & Çevrim İçi İndikatör
             Stack(
               children: [
                 CircleAvatar(
@@ -295,10 +595,11 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                       ? AppColors.purpleColor
                       : AppColors.secondaryColor,
                   child: Text(
-                    chat.title.split(' ').map((e) => e[0]).take(2).join(),
+                    initials,
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
+                      fontFamily: 'Sora',
                       color: Colors.white,
                     ),
                   ),
@@ -320,8 +621,6 @@ class _ParentMessageViewState extends State<ParentMessageView> {
               ],
             ),
             const SizedBox(width: 12),
-
-            // Sohbet Detayı
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,7 +630,7 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                     children: [
                       Expanded(
                         child: Text(
-                          chat.title,
+                          displayTitle,
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -347,19 +646,21 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
+                          fontFamily: 'Sora',
                           color: chat.unreadCount > 0
                               ? AppColors.secondaryColor
-                              : Colors.grey[600],
+                              : Colors.black54,
                         ),
                       ),
                     ],
                   ),
                   Text(
-                    chat.subtitle,
-                    style: TextStyle(
+                    displaySubtitle,
+                    style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: Colors.grey[700],
+                      fontFamily: 'Sora',
+                      color: Colors.black54,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -372,12 +673,13 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
+                            fontFamily: 'Sora',
                             fontWeight: chat.unreadCount > 0
                                 ? FontWeight.w700
                                 : FontWeight.w400,
                             color: chat.unreadCount > 0
                                 ? Colors.black87
-                                : Colors.grey[700],
+                                : Colors.black54,
                           ),
                         ),
                       ),

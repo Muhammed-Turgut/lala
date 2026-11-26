@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:lala/core/models/parent_model.dart';
 import 'package:lala/core/models/parent_preference_model.dart';
 import 'package:lala/core/models/student_model.dart';
@@ -19,6 +20,16 @@ class ProfileService {
 
   Future<void> updateParentProfile(ParentModel parent) {
     return _repository.updateParentProfile(parent);
+  }
+
+  Future<String> uploadParentAvatar({
+    required String parentUid,
+    required File imageFile,
+  }) {
+    return _repository.uploadParentAvatar(
+      parentUid: parentUid,
+      imageFile: imageFile,
+    );
   }
 
   Future<TeacherModel?> getTeacherProfile(String uid) {
@@ -46,6 +57,10 @@ class ProfileService {
 
   Future<List<StudentModel>> getStudentsForParent(List<String> childUids) {
     return _repository.getStudentsForParent(childUids);
+  }
+
+  Future<List<StudentModel>> resolveChildrenForParent(ParentModel parent) {
+    return _repository.resolveChildrenForParent(parent);
   }
 
   Future<List<StudentModel>> getStudentsByClass(String classId) {

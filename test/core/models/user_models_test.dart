@@ -27,17 +27,22 @@ void main() {
   });
 
   group('ParentModel', () {
-    test('serializes linked child UIDs to and from a map', () {
+    test('serializes linked child UIDs and class map to and from a map', () {
       final parent = ParentModel(
         uid: 'parent-1',
         firstName: 'Ayla',
         lastName: 'Yilmaz',
         email: 'ayla@example.com',
+        photoUrl: 'https://example.com/parent.png',
         childUids: const ['student-1', 'student-2'],
+        childClassMap: const {'student-1': '4a-1001', 'student-2': '2b-1002'},
         createdAt: DateTime.utc(2026, 11, 21),
       );
 
-      expect(ParentModel.fromMap(parent.toMap()).toMap(), parent.toMap());
+      final roundTrip = ParentModel.fromMap(parent.toMap());
+      expect(roundTrip.toMap(), parent.toMap());
+      expect(roundTrip.fullName, 'Ayla Yilmaz');
+      expect(roundTrip.childClassMap['student-1'], '4a-1001');
     });
   });
 

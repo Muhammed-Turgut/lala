@@ -11,10 +11,12 @@ class AttendanceState extends BaseState {
     super.error,
     this.records = const [],
     this.studentHistory = const [],
+    this.todayStudentRecord,
   });
 
   final List<AttendanceRecordModel> records;
   final List<AttendanceRecordModel> studentHistory;
+  final AttendanceRecordModel? todayStudentRecord;
 
   @override
   AttendanceState copyWith({
@@ -25,13 +27,19 @@ class AttendanceState extends BaseState {
     bool clearErrorMessage = false,
     List<AttendanceRecordModel>? records,
     List<AttendanceRecordModel>? studentHistory,
+    AttendanceRecordModel? todayStudentRecord,
+    bool clearTodayStudentRecord = false,
   }) {
     return AttendanceState(
       isLoading: isLoading ?? this.isLoading,
-      errorMessage: clearErrorMessage ? null : errorMessage ?? this.errorMessage,
+      errorMessage:
+          clearErrorMessage ? null : errorMessage ?? this.errorMessage,
       error: clearError ? null : error ?? this.error,
       records: records ?? this.records,
       studentHistory: studentHistory ?? this.studentHistory,
+      todayStudentRecord: clearTodayStudentRecord
+          ? null
+          : todayStudentRecord ?? this.todayStudentRecord,
     );
   }
 }
@@ -41,6 +49,15 @@ class AttendanceViewModel extends BaseViewModel<AttendanceState> {
 
   final AttendanceService _service;
   StreamSubscription<List<AttendanceRecordModel>>? _recordsSub;
+  StreamSubscription<AttendanceRecordModel?>? _studentTodaySub;
+  String? _activeStudentTodayKey;
+
+  static String todayIsoDate() {
+    final now = DateTime.now();
+    return '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+  }
 
   Future<bool> saveAttendance({
     required String classId,
@@ -65,9 +82,8 @@ class AttendanceViewModel extends BaseViewModel<AttendanceState> {
     _recordsSub?.cancel();
     setLoading(true);
 
-    _recordsSub = _service
-        .streamAttendance(classId: classId, date: date)
-        .listen(
+    _recordsSub =
+        _service.streamAttendance(classId: classId, date: date).listen(
       (records) {
         state = state.copyWith(records: records, isLoading: false);
       },
@@ -75,6 +91,59 @@ class AttendanceViewModel extends BaseViewModel<AttendanceState> {
         handleError(e);
       },
     );
+  }
+
+  void listenToStudentAttendanceOnDate({
+    required String classId,
+    required String date,
+    required String studentId,
+  }) {
+    final key = '$classId|$date|$studentId';
+    if (_activeStudentTodayKey == key && _studentTodaySub != null) return;
+
+    _activeStudentTodayKey = key;
+    _studentTodaySub?.cancel();
+
+    if (classId.isEmpty || studentId.isEmpty) {
+      state = state.copyWith(clearTodayStudentRecord: true);
+      return;
+    }
+
+    _studentTodaySub = _service
+        .streamStudentAttendanceOnDate(
+          classId: classId,
+          date: date,
+          studentId: studentId,
+        )
+        .listen(
+      (record) {
+        if (record == null) {
+          state = state.copyWith(clearTodayStudentRecord: true);
+        } else {
+          state = state.copyWith(todayStudentRecord: record);
+        }
+      },
+      onError: (e) {
+        handleError(e);
+      },
+    );
+  }
+
+  Future<List<AttendanceRecordModel>> loadRecentStudentAttendance({
+    required String classId,
+    required String studentId,
+    int days = 7,
+  }) async {
+    final result = await executeWithErrorHandling<List<AttendanceRecordModel>>(
+      () => _service.getRecentStudentAttendanceForClass(
+        classId: classId,
+        studentId: studentId,
+        days: days,
+      ),
+    );
+    final list = result ?? const [];
+    state = state.copyWith(studentHistory: list);
+    return list;
   }
 
   Future<List<AttendanceRecordModel>> getStudentAttendanceHistory(
@@ -95,6 +164,7 @@ class AttendanceViewModel extends BaseViewModel<AttendanceState> {
   @override
   void dispose() {
     _recordsSub?.cancel();
+    _studentTodaySub?.cancel();
     super.dispose();
   }
 }

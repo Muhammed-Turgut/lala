@@ -20,6 +20,30 @@ class AttendanceService {
     return _repository.streamAttendance(classId: classId, date: date);
   }
 
+  Stream<AttendanceRecordModel?> streamStudentAttendanceOnDate({
+    required String classId,
+    required String date,
+    required String studentId,
+  }) {
+    return _repository.streamStudentAttendanceOnDate(
+      classId: classId,
+      date: date,
+      studentId: studentId,
+    );
+  }
+
+  Future<List<AttendanceRecordModel>> getRecentStudentAttendanceForClass({
+    required String classId,
+    required String studentId,
+    int days = 7,
+  }) {
+    return _repository.getRecentStudentAttendanceForClass(
+      classId: classId,
+      studentId: studentId,
+      days: days,
+    );
+  }
+
   Future<void> saveAttendance({
     required String classId,
     required String date,

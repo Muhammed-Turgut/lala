@@ -31,6 +31,12 @@ abstract interface class ClassRepository {
     required String homeworkId,
     required bool isCompleted,
   });
+  Future<void> toggleStudentHomeworkCompletion({
+    required String classId,
+    required String homeworkId,
+    required String studentUid,
+    required bool isCompleted,
+  });
 
   Future<List<ClassFeedModel>> getFeeds({required String classId});
   Stream<List<ClassFeedModel>> streamFeeds({required String classId});
@@ -392,6 +398,31 @@ class FirebaseClassRepository implements ClassRepository {
   }
 
   @override
+  Future<void> toggleStudentHomeworkCompletion({
+    required String classId,
+    required String homeworkId,
+    required String studentUid,
+    required bool isCompleted,
+  }) async {
+    try {
+      final docRef = _homeworksRef(classId).doc(homeworkId);
+      if (isCompleted) {
+        await docRef.update({
+          'completedStudentUids': FieldValue.arrayUnion([studentUid]),
+        }).timeout(_requestTimeout);
+      } else {
+        await docRef.update({
+          'completedStudentUids': FieldValue.arrayRemove([studentUid]),
+        }).timeout(_requestTimeout);
+      }
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
   Future<List<ClassFeedModel>> getFeeds({required String classId}) async {
     try {
       final snapshot = await _feedsRef(classId)
@@ -526,8 +557,33 @@ class FirebaseClassRepository implements ClassRepository {
       final docRef = student.uid.isNotEmpty
           ? _studentsRef(classId).doc(student.uid)
           : _studentsRef(classId).doc();
-      final savedStudent = student.copyWith(uid: docRef.id, classId: classId);
+
+      String? className = student.className;
+      String? schoolName = student.schoolName;
+      if (className == null || schoolName == null) {
+        final classSnap =
+            await _classesRef.doc(classId).get().timeout(_requestTimeout);
+        final classData = classSnap.data();
+        if (classData != null) {
+          className ??= classData['name'] as String?;
+          schoolName ??= classData['schoolName'] as String?;
+        }
+      }
+
+      final savedStudent = student.copyWith(
+        uid: docRef.id,
+        classId: classId,
+        className: className,
+        schoolName: schoolName,
+      );
       await docRef
+          .set(savedStudent.toMap(), SetOptions(merge: true))
+          .timeout(_requestTimeout);
+
+      // Veli tarafı sorguları için kök students koleksiyonuna da aynala
+      await _firestore
+          .collection('students')
+          .doc(docRef.id)
           .set(savedStudent.toMap(), SetOptions(merge: true))
           .timeout(_requestTimeout);
 
@@ -584,15 +640,48 @@ class FirebaseClassRepository implements ClassRepository {
     required String studentUid,
   }) async {
     try {
-      // Add parentUid to student's parentUids list
-      await _studentsRef(classId).doc(studentUid).update({
-        'parentUids': FieldValue.arrayUnion([parentUid]),
-      }).timeout(_requestTimeout);
-
-      // Add studentUid to parent's childUids list
-      await _firestore.collection('parents').doc(parentUid).update({
+      // 1. Veli belgesine hem childUids hem childClassMap kaydını ekle (Veli kendi belgesine kesinlikle yazabilir)
+      await _firestore.collection('parents').doc(parentUid).set({
+        'uid': parentUid,
         'childUids': FieldValue.arrayUnion([studentUid]),
-      }).timeout(_requestTimeout);
+        'childClassMap': {studentUid: classId},
+      }, SetOptions(merge: true)).timeout(_requestTimeout);
+
+      // 2. Sınıf ve öğrenci belgesine parentUids eklemeyi dene (yetki varsa yazılır, yetki yoksa ana veli bağlama işlemini engellemez)
+      try {
+        final classStudentRef = _studentsRef(classId).doc(studentUid);
+        await classStudentRef.set({
+          'classId': classId,
+          'parentUids': FieldValue.arrayUnion([parentUid]),
+        }, SetOptions(merge: true)).timeout(_requestTimeout);
+
+        final studentSnap = await classStudentRef.get().timeout(_requestTimeout);
+        if (studentSnap.exists && studentSnap.data() != null) {
+          final classSnap =
+              await _classesRef.doc(classId).get().timeout(_requestTimeout);
+          final classData = classSnap.data();
+          final currentStudent =
+              StudentModel.fromMap(studentSnap.data()!, studentSnap.id);
+          final syncedStudent = currentStudent.copyWith(
+            classId: classId,
+            className:
+                currentStudent.className ?? (classData?['name'] as String?),
+            schoolName: currentStudent.schoolName ??
+                (classData?['schoolName'] as String?),
+            parentUids: {
+              ...currentStudent.parentUids,
+              parentUid,
+            }.toList(),
+          );
+          await _firestore
+              .collection('students')
+              .doc(studentUid)
+              .set(syncedStudent.toMap(), SetOptions(merge: true))
+              .timeout(_requestTimeout);
+        }
+      } catch (e) {
+        debugPrint('Class/Student mirror write skipped due to rules: $e');
+      }
     } on FirebaseException {
       rethrow;
     } on TimeoutException {

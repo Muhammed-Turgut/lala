@@ -1,9 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/class_model.dart';
 import 'package:lala/core/models/student_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
@@ -25,6 +28,7 @@ class JoinClassDialog extends StatefulWidget {
 
 class _JoinClassDialogState extends State<JoinClassDialog> {
   final _codeController = TextEditingController();
+  final _studentNoController = TextEditingController();
   bool _isLoading = false;
 
   ClassModel? _foundClass;
@@ -45,6 +49,7 @@ class _JoinClassDialogState extends State<JoinClassDialog> {
   void dispose() {
     _codeController.removeListener(_onTextChanged);
     _codeController.dispose();
+    _studentNoController.dispose();
     super.dispose();
   }
 
@@ -89,6 +94,19 @@ class _JoinClassDialogState extends State<JoinClassDialog> {
       return;
     }
 
+    if (_selectedStudent!.studentNo != null &&
+        _selectedStudent!.studentNo!.trim().isNotEmpty) {
+      final inputNo = _studentNoController.text.trim();
+      final expectedNo = _selectedStudent!.studentNo!.trim();
+      if (inputNo.toLowerCase() != expectedNo.toLowerCase()) {
+        CommonMessageBar.showError(
+          context,
+          'Girdiğiniz okul numarası eşleşmiyor. Lütfen doğru öğrenciyi veya numarayı kontrol ediniz.',
+        );
+        return;
+      }
+    }
+
     setState(() => _isLoading = true);
 
     final success = await context.read<ClassViewModel>().linkParentToStudent(
@@ -102,15 +120,22 @@ class _JoinClassDialogState extends State<JoinClassDialog> {
 
     if (success) {
       context.read<ClassViewModel>().selectClass(_foundClass!.id);
+      await context
+          .read<ParentProfileViewModel>()
+          .refreshChildren(selectStudentUid: _selectedStudent!.uid);
+      if (!mounted) return;
       CommonMessageBar.showError(
         context,
         '${_foundClass!.name} sınıfına ve ${_selectedStudent!.fullName} adlı öğrencinize bağlandınız!',
       );
       Navigator.of(context).pop(true);
     } else {
+      final errorMessage =
+          context.read<ClassViewModel>().state.localizedErrorMessage;
       CommonMessageBar.showError(
         context,
-        'Sınıfa katılırken bir hata oluştu. Lütfen tekrar deneyin.',
+        errorMessage ??
+            'Sınıfa katılırken bir hata oluştu. Lütfen tekrar deneyin.',
       );
     }
   }
@@ -118,7 +143,7 @@ class _JoinClassDialogState extends State<JoinClassDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.scaffoldColor,
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: const BorderSide(color: AppColors.borderColor, width: 2),
@@ -130,15 +155,32 @@ class _JoinClassDialogState extends State<JoinClassDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Davet Kodu İle Katıl',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  fontFamily: 'Sora',
-                  color: Colors.black87,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Davet Kodu İle Katıl',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Sora',
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4.0),
+                      child: SvgPicture.asset(
+                        AppAssets.cancelIcon,
+                        width: 26,
+                        height: 26,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
 
@@ -195,7 +237,15 @@ class _JoinClassDialogState extends State<JoinClassDialog> {
                   ),
                   child: Column(
                     children: [
-                      const Icon(Icons.school_rounded, color: AppColors.secondaryColor, size: 36),
+                      SvgPicture.asset(
+                        AppAssets.classIcon,
+                        width: 36,
+                        height: 36,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.secondaryColor,
+                          BlendMode.srcIn,
+                        ),
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         _foundClass!.name,
@@ -236,7 +286,7 @@ class _JoinClassDialogState extends State<JoinClassDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: AppColors.borderColor, width: 2),
                     ),
                     child: DropdownButtonHideUnderline(
@@ -247,7 +297,7 @@ class _JoinClassDialogState extends State<JoinClassDialog> {
                           return DropdownMenuItem<StudentModel>(
                             value: student,
                             child: Text(
-                              '${student.fullName} ${student.studentNo != null ? "(No: ${student.studentNo})" : ""}',
+                              student.fullName,
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -258,13 +308,26 @@ class _JoinClassDialogState extends State<JoinClassDialog> {
                         }).toList(),
                         onChanged: (val) {
                           if (val != null) {
-                            setState(() => _selectedStudent = val);
+                            setState(() {
+                              _selectedStudent = val;
+                              _studentNoController.clear();
+                            });
                           }
                         },
                       ),
                     ),
                   ),
 
+                if (_selectedStudent != null &&
+                    _selectedStudent!.studentNo != null &&
+                    _selectedStudent!.studentNo!.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  CustomTextField(
+                    controller: _studentNoController,
+                    labelText: 'Okul Numarası (Güvenlik Doğrulaması)',
+                    hintText: 'Örn: 104',
+                  ),
+                ],
                 const SizedBox(height: 24),
                 CustomButton(
                   borderRadius: 16,

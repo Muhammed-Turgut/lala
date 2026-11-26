@@ -1,9 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/core/constants/meb_curriculum_data.dart';
 import 'package:lala/core/models/class_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/curriculum_view_model.dart';
+import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
@@ -34,26 +39,9 @@ class _CreateClassDialogState extends State<CreateClassDialog> {
   static const List<String> _branches = ['A', 'B', 'C', 'D', 'E', 'F'];
 
   List<String> get _defaultCourses {
-    if (_selectedGradeLevel <= 4) {
-      return const [
-        'Matematik',
-        'Türkçe',
-        'Hayat Bilgisi',
-        'Fen Bilimleri',
-        'Görsel Sanatlar',
-        'Müzik',
-      ];
-    } else {
-      return const [
-        'Matematik',
-        'Türkçe',
-        'Fen Bilimleri',
-        'Sosyal Bilgiler',
-        'İngilizce',
-        'Din Kültürü',
-        'T.C. İnkılap Tarihi',
-      ];
-    }
+    return MebCurriculumData.coursesForGrade(_selectedGradeLevel)
+        .map((c) => c.displayName)
+        .toList();
   }
 
   String get _assembledName => '$_selectedGradeLevel-$_selectedBranchLetter Sınıfı';
@@ -93,6 +81,17 @@ class _CreateClassDialogState extends State<CreateClassDialog> {
     setState(() => _isLoading = false);
 
     if (newClass != null) {
+      final teacher = context.read<TeacherProfileViewModel>().state.teacher;
+      final teacherName = teacher?.fullName.isNotEmpty == true
+          ? teacher!.fullName
+          : (user.displayName ?? 'Sınıf Öğretmeni');
+      await context.read<CurriculumViewModel>().bindToClass(
+            newClass,
+            currentTeacherUid: user.uid,
+            currentTeacherName: teacherName,
+            currentTeacherBranchKey: teacher?.effectiveBranchKey,
+          );
+      if (!mounted) return;
       setState(() {
         _createdClass = newClass;
       });
@@ -108,7 +107,7 @@ class _CreateClassDialogState extends State<CreateClassDialog> {
   Widget build(BuildContext context) {
     if (_createdClass != null) {
       return Dialog(
-        backgroundColor: AppColors.scaffoldColor,
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: const BorderSide(color: AppColors.borderColor, width: 2),
@@ -231,7 +230,7 @@ class _CreateClassDialogState extends State<CreateClassDialog> {
     }
 
     return Dialog(
-      backgroundColor: AppColors.scaffoldColor,
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: const BorderSide(color: AppColors.borderColor, width: 2),
@@ -243,15 +242,32 @@ class _CreateClassDialogState extends State<CreateClassDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Yeni Sınıf Oluştur',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  fontFamily: 'Sora',
-                  color: Colors.black87,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Yeni Sınıf Oluştur',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Sora',
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4.0),
+                      child: SvgPicture.asset(
+                        AppAssets.cancelIcon,
+                        width: 26,
+                        height: 26,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 18),
 

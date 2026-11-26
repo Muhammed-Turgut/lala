@@ -5,6 +5,8 @@ import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/class_gallery_item_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
+import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
@@ -224,7 +226,28 @@ class _InstagramGalleryPostCardState extends State<InstagramGalleryPostCard> {
                             if (text.isEmpty) return;
 
                             final user = FirebaseAuth.instance.currentUser;
-                            final authorName = user?.displayName ?? 'Veli / Öğretmen';
+                            final parentModel = context
+                                .read<ParentProfileViewModel>()
+                                .state
+                                .parent;
+                            final teacherModel = context
+                                .read<TeacherProfileViewModel>()
+                                .state
+                                .teacher;
+                            final String authorName;
+                            if (parentModel != null &&
+                                parentModel.uid == user?.uid &&
+                                parentModel.fullName.isNotEmpty) {
+                              authorName = '${parentModel.fullName} (Veli)';
+                            } else if (teacherModel != null &&
+                                teacherModel.uid == user?.uid &&
+                                teacherModel.fullName.isNotEmpty) {
+                              authorName =
+                                  '${teacherModel.fullName} (Öğretmen)';
+                            } else {
+                              authorName =
+                                  user?.displayName ?? 'Veli / Öğretmen';
+                            }
 
                             setModalState(() => isPosting = true);
 

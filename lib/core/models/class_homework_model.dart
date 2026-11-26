@@ -5,6 +5,7 @@ class ClassHomeworkModel {
     required this.description,
     required this.dueDate,
     this.isCompleted = false,
+    this.completedStudentUids = const [],
     this.pageRange,
     this.pdfUrl,
     this.aiEvaluationEnabled = false,
@@ -19,6 +20,7 @@ class ClassHomeworkModel {
   final String description;
   final String dueDate;
   final bool isCompleted;
+  final List<String> completedStudentUids;
   final String? pageRange;
   final String? pdfUrl;
   final bool aiEvaluationEnabled;
@@ -27,12 +29,20 @@ class ClassHomeworkModel {
   final String? teacherUid;
   final DateTime? createdAt;
 
+  bool isCompletedFor(String? studentUid) {
+    if (studentUid != null && studentUid.isNotEmpty) {
+      if (completedStudentUids.contains(studentUid)) return true;
+    }
+    return isCompleted;
+  }
+
   ClassHomeworkModel copyWith({
     String? id,
     String? courseName,
     String? description,
     String? dueDate,
     bool? isCompleted,
+    List<String>? completedStudentUids,
     String? pageRange,
     String? pdfUrl,
     bool? aiEvaluationEnabled,
@@ -47,6 +57,7 @@ class ClassHomeworkModel {
       description: description ?? this.description,
       dueDate: dueDate ?? this.dueDate,
       isCompleted: isCompleted ?? this.isCompleted,
+      completedStudentUids: completedStudentUids ?? this.completedStudentUids,
       pageRange: pageRange ?? this.pageRange,
       pdfUrl: pdfUrl ?? this.pdfUrl,
       aiEvaluationEnabled: aiEvaluationEnabled ?? this.aiEvaluationEnabled,
@@ -64,6 +75,7 @@ class ClassHomeworkModel {
       'description': description,
       'dueDate': dueDate,
       'isCompleted': isCompleted,
+      'completedStudentUids': completedStudentUids,
       if (pageRange != null) 'pageRange': pageRange,
       if (pdfUrl != null) 'pdfUrl': pdfUrl,
       'aiEvaluationEnabled': aiEvaluationEnabled,
@@ -74,18 +86,26 @@ class ClassHomeworkModel {
     };
   }
 
-  factory ClassHomeworkModel.fromMap(Map<String, dynamic> map, [String? docId]) {
+  factory ClassHomeworkModel.fromMap(
+    Map<String, dynamic> map, [
+    String? docId,
+  ]) {
     return ClassHomeworkModel(
       id: docId ?? (map['id'] as String? ?? ''),
       courseName: map['courseName'] as String? ?? '',
       description: map['description'] as String? ?? '',
       dueDate: map['dueDate'] as String? ?? '',
       isCompleted: map['isCompleted'] as bool? ?? false,
+      completedStudentUids: List<String>.from(
+        map['completedStudentUids'] as List? ?? const [],
+      ),
       pageRange: map['pageRange'] as String?,
       pdfUrl: map['pdfUrl'] as String?,
       aiEvaluationEnabled: map['aiEvaluationEnabled'] as bool? ?? false,
       submissions: List<Map<String, dynamic>>.from(
-        (map['submissions'] as List? ?? const []).map((e) => Map<String, dynamic>.from(e as Map)),
+        (map['submissions'] as List? ?? const []).map(
+          (e) => Map<String, dynamic>.from(e as Map),
+        ),
       ),
       classId: map['classId'] as String?,
       teacherUid: map['teacherUid'] as String?,

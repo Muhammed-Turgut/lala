@@ -3,16 +3,21 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:lala/core/route/app_router.dart';
+import 'package:lala/data/repositories/assignment_repository.dart';
 import 'package:lala/data/repositories/attendance_repository.dart';
 import 'package:lala/data/repositories/chat_repository.dart';
 import 'package:lala/data/repositories/class_repository.dart';
+import 'package:lala/data/repositories/course_catalog_repository.dart';
+import 'package:lala/data/repositories/curriculum_repository.dart';
 import 'package:lala/data/repositories/parent_auth_repository.dart';
 import 'package:lala/data/repositories/profile_repository.dart';
 import 'package:lala/data/repositories/schedule_repository.dart';
 import 'package:lala/data/repositories/teacher_auth_repository.dart';
+import 'package:lala/data/services/assignment_service.dart';
 import 'package:lala/data/services/attendance_service.dart';
 import 'package:lala/data/services/chat_service.dart';
 import 'package:lala/data/services/class_service.dart';
+import 'package:lala/data/services/curriculum_service.dart';
 import 'package:lala/data/services/parent_auth_service.dart';
 import 'package:lala/data/services/profile_service.dart';
 import 'package:lala/data/services/schedule_service.dart';
@@ -21,6 +26,8 @@ import 'package:lala/firebase_options.dart';
 import 'package:lala/presentation/view_models/attendance_view_model.dart';
 import 'package:lala/presentation/view_models/chat_view_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/curriculum_view_model.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
 import 'package:lala/presentation/view_models/parnet_auth_view_model.dart';
 import 'package:lala/presentation/view_models/schedule_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_auth_view_model.dart';
@@ -36,7 +43,6 @@ Future<void> main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -116,6 +122,47 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<ClassViewModel>(
           create: (context) =>
               ClassViewModel(context.read<ClassService>()),
+        ),
+        ChangeNotifierProvider<ParentProfileViewModel>(
+          create: (context) => ParentProfileViewModel(
+            profileService: context.read<ProfileService>(),
+            classService: context.read<ClassService>(),
+          ),
+        ),
+
+        // Course Catalog, Assignments & Curriculum
+        Provider<CourseCatalogRepository>(
+          create: (_) => FirebaseCourseCatalogRepository(
+            firestore: FirebaseFirestore.instance,
+          ),
+        ),
+        Provider<AssignmentRepository>(
+          create: (_) => FirebaseAssignmentRepository(
+            firestore: FirebaseFirestore.instance,
+          ),
+        ),
+        Provider<CurriculumRepository>(
+          create: (_) => FirebaseCurriculumRepository(
+            firestore: FirebaseFirestore.instance,
+          ),
+        ),
+        Provider<AssignmentService>(
+          create: (context) => AssignmentService(
+            assignmentRepository: context.read<AssignmentRepository>(),
+            catalogRepository: context.read<CourseCatalogRepository>(),
+          ),
+        ),
+        Provider<CurriculumService>(
+          create: (context) => CurriculumService(
+            curriculumRepository: context.read<CurriculumRepository>(),
+            catalogRepository: context.read<CourseCatalogRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider<CurriculumViewModel>(
+          create: (context) => CurriculumViewModel(
+            assignmentService: context.read<AssignmentService>(),
+            curriculumService: context.read<CurriculumService>(),
+          ),
         ),
 
         // Attendance

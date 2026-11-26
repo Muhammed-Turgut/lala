@@ -1,5 +1,7 @@
 # Lala Proje Kuralları ve Geliştirme Standartları (Rules.md)
 
+//sk-8641967b94f34c2893dbf6634da278d4 deepseek apikey
+
 Bu dosya, **Lala** projesine yeni kod eklerken veya mevcut kodları düzenlerken **kesinlikle uyulması gereken** mimari, kodlama ve tasarım kurallarını tanımlar. Yapay zeka asistanı bu kuralları her kod incelemesinde ve üretiminde rehber alacaktır.
 
 ---

@@ -3,10 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:lala/core/models/class_feed_model.dart';
 import 'package:lala/core/models/class_homework_model.dart';
 import 'package:lala/presentation/features/parent/parent_home_view.dart';
+import 'package:lala/presentation/features/parent/views/curriculum_roadmap_view.dart';
 import 'package:lala/presentation/features/parent/views/parent_edit_profile_view.dart';
 import 'package:lala/presentation/features/teacher/teacher_home_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_create_announcement_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_create_homework_view.dart';
+import 'package:lala/presentation/features/teacher/views/teacher_curriculum_roadmap_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_edit_profile_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_edit_schedule_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_homework_analytics_view.dart';
@@ -135,6 +137,26 @@ class AppRouter {
         path: '/parent_edit_profile_view',
         name: 'parent_edit_profile_view',
         builder: (context, state) => const ParentEditProfileView(),
+      ),
+      GoRoute(
+        path: '/curriculum_roadmap',
+        name: 'curriculum_roadmap',
+        builder: (context, state) => const CurriculumRoadmapView(),
+      ),
+      GoRoute(
+        path: '/curriculum_roadmap_view',
+        name: 'curriculum_roadmap_view',
+        builder: (context, state) => const CurriculumRoadmapView(),
+      ),
+      GoRoute(
+        path: '/teacher_curriculum_roadmap',
+        name: 'teacher_curriculum_roadmap',
+        builder: (context, state) => const TeacherCurriculumRoadmapView(),
+      ),
+      GoRoute(
+        path: '/teacher_curriculum_roadmap_view',
+        name: 'teacher_curriculum_roadmap_view',
+        builder: (context, state) => const TeacherCurriculumRoadmapView(),
       ),
     ],
   );

@@ -26,7 +26,10 @@ class MockClassRepository implements ClassRepository {
     required String classId,
     required ClassHomeworkModel homework,
   }) async {
-    _homeworks.add(homework);
+    final saved = homework.id.isNotEmpty
+        ? homework
+        : homework.copyWith(id: 'hw-${_homeworks.length + 1}');
+    _homeworks.add(saved);
     _homeworksStreamController.add(List.from(_homeworks));
   }
 
@@ -62,6 +65,28 @@ class MockClassRepository implements ClassRepository {
     final index = _homeworks.indexWhere((h) => h.id == homeworkId);
     if (index != -1) {
       _homeworks[index] = _homeworks[index].copyWith(isCompleted: isCompleted);
+      _homeworksStreamController.add(List.from(_homeworks));
+    }
+  }
+
+  @override
+  Future<void> toggleStudentHomeworkCompletion({
+    required String classId,
+    required String homeworkId,
+    required String studentUid,
+    required bool isCompleted,
+  }) async {
+    final index = _homeworks.indexWhere((h) => h.id == homeworkId);
+    if (index != -1) {
+      final current = Set<String>.from(_homeworks[index].completedStudentUids);
+      if (isCompleted) {
+        current.add(studentUid);
+      } else {
+        current.remove(studentUid);
+      }
+      _homeworks[index] = _homeworks[index].copyWith(
+        completedStudentUids: current.toList(),
+      );
       _homeworksStreamController.add(List.from(_homeworks));
     }
   }
@@ -157,7 +182,8 @@ class MockClassRepository implements ClassRepository {
   Future<String> uploadGalleryImage({
     required String classId,
     required File imageFile,
-  }) async => 'https://mock.storage.com/image.jpg';
+  }) async =>
+      'https://mock.storage.com/image.jpg';
 
   @override
   Future<void> toggleGalleryItemLike({
@@ -178,7 +204,8 @@ class MockClassRepository implements ClassRepository {
   Stream<List<GalleryCommentModel>> streamGalleryComments({
     required String classId,
     required String itemId,
-  }) => Stream.value(const []);
+  }) =>
+      Stream.value(const []);
 
   @override
   Future<void> addCourseToClass({
@@ -198,12 +225,14 @@ class MockClassRepository implements ClassRepository {
   @override
   Future<List<StudentModel>> getStudentsForClass({
     required String classId,
-  }) async => const [];
+  }) async =>
+      const [];
 
   @override
   Stream<List<StudentModel>> streamStudentsForClass({
     required String classId,
-  }) => Stream.value(const []);
+  }) =>
+      Stream.value(const []);
 
   @override
   Future<void> linkParentToStudent({
@@ -247,6 +276,37 @@ void main() {
       );
 
       expect(success, isTrue);
+    });
+
+    test('toggleStudentHomeworkCompletion updates per-student completion',
+        () async {
+      viewModel.selectClass('4-A');
+      await viewModel.addHomework(
+        classId: '4-A',
+        courseName: 'Türkçe',
+        description: 'Okuma etkinliği',
+        dueDate: 'Cuma',
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      final hwId = viewModel.state.homeworks.first.id;
+      final marked = await viewModel.toggleStudentHomeworkCompletion(
+        classId: '4-A',
+        homeworkId: hwId,
+        studentUid: 'student-1',
+        isCompleted: true,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(marked, isTrue);
+      expect(
+        viewModel.state.homeworks.first.isCompletedFor('student-1'),
+        isTrue,
+      );
+      expect(
+        viewModel.state.homeworks.first.isCompletedFor('student-2'),
+        isFalse,
+      );
     });
   });
 }

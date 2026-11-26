@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/core/constants/meb_curriculum_data.dart';
+import 'package:lala/core/models/course_catalog_entry.dart';
 import 'package:lala/core/models/teacher_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
@@ -35,6 +37,7 @@ class _TeacherEditProfileViewState extends State<TeacherEditProfileView> {
 
   File? _pickedImageFile;
   String _currentPhotoUrl = '';
+  String _selectedBranchKey = 'sinif_ogretmenligi';
   bool _isSaving = false;
 
   @override
@@ -55,8 +58,21 @@ class _TeacherEditProfileViewState extends State<TeacherEditProfileView> {
               ? user.displayName!.split(' ').sublist(1).join(' ')
               : ''),
     );
+    final initialKey = teacher?.effectiveBranchKey ?? '';
+    final matchedBranch = MebCurriculumData.teacherBranches.any(
+      (b) => b.key == initialKey,
+    )
+        ? initialKey
+        : CourseCatalogEntry.normalizeKey(
+            teacher?.subject ?? teacher?.title ?? 'Sınıf Öğretmenliği',
+          );
+    _selectedBranchKey = MebCurriculumData.teacherBranches.any(
+      (b) => b.key == matchedBranch,
+    )
+        ? matchedBranch
+        : 'sinif_ogretmenligi';
     _subjectController = TextEditingController(
-      text: teacher?.subject ?? teacher?.title ?? 'Sınıf Öğretmeni (4-A)',
+      text: MebCurriculumData.branchLabelForKey(_selectedBranchKey),
     );
     _schoolController = TextEditingController(
       text: teacher?.schoolName ?? 'Atatürk İlkokulu',
@@ -258,6 +274,7 @@ class _TeacherEditProfileViewState extends State<TeacherEditProfileView> {
     }
 
     final currentTeacher = context.read<TeacherProfileViewModel>().state.teacher;
+    final branchLabel = MebCurriculumData.branchLabelForKey(_selectedBranchKey);
     final updatedTeacher = (currentTeacher ??
             TeacherModel(
               uid: user.uid,
@@ -269,7 +286,8 @@ class _TeacherEditProfileViewState extends State<TeacherEditProfileView> {
         .copyWith(
       firstName: firstName,
       lastName: lastName,
-      subject: _subjectController.text.trim(),
+      subject: branchLabel,
+      branchKey: _selectedBranchKey,
       schoolName: _schoolController.text.trim(),
       phoneNumber: _phoneController.text.trim(),
       photoUrl: photoUrl,
@@ -531,11 +549,61 @@ class _TeacherEditProfileViewState extends State<TeacherEditProfileView> {
                             labelText: 'Soyad',
                             hintText: 'Soyadınız',
                           ),
-                          const SizedBox(height: 8),
-                          CustomTextField(
-                            controller: _subjectController,
-                            labelText: 'Branş / Unvan',
-                            hintText: 'Örn: Sınıf Öğretmeni veya Matematik',
+                          const SizedBox(height: 10),
+                          const Text(
+                            'Branş Seçimi (MEB Sabit Liste)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Sora',
+                              color: Colors.black87,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: AppColors.scaffoldColor,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppColors.borderColor,
+                                width: 2,
+                              ),
+                            ),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedBranchKey,
+                                isExpanded: true,
+                                dropdownColor: AppColors.scaffoldColor,
+                                items: MebCurriculumData.teacherBranches
+                                    .map(
+                                      (b) => DropdownMenuItem<String>(
+                                        value: b.key,
+                                        child: Text(
+                                          b.label,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            fontFamily: 'Sora',
+                                            color: Colors.black87,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    setState(() {
+                                      _selectedBranchKey = val;
+                                      _subjectController.text =
+                                          MebCurriculumData.branchLabelForKey(
+                                        val,
+                                      );
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 8),
                           CustomTextField(

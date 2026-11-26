@@ -1,18 +1,20 @@
 import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/core/models/parent_model.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
 
 class ParentEditProfileView extends StatefulWidget {
   const ParentEditProfileView({super.key});
@@ -22,7 +24,8 @@ class ParentEditProfileView extends StatefulWidget {
 }
 
 class _ParentEditProfileViewState extends State<ParentEditProfileView> {
-  late final TextEditingController _nameController;
+  late final TextEditingController _firstNameController;
+  late final TextEditingController _lastNameController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
 
@@ -34,20 +37,29 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
   void initState() {
     super.initState();
     final user = FirebaseAuth.instance.currentUser;
+    final parent = context.read<ParentProfileViewModel>().state.parent;
 
-    _currentPhotoUrl = user?.photoURL ?? '';
-    _nameController = TextEditingController(
-      text: user?.displayName ?? 'Zeynep Yılmaz',
+    _currentPhotoUrl = parent?.photoUrl ?? user?.photoURL ?? '';
+    _firstNameController = TextEditingController(
+      text: parent?.firstName ?? '',
+    );
+    _lastNameController = TextEditingController(
+      text: parent?.lastName ?? '',
     );
     _emailController = TextEditingController(
-      text: user?.email ?? 'zeynep.yilmaz@gmail.com',
+      text: parent?.email.isNotEmpty == true
+          ? parent!.email
+          : (user?.email ?? ''),
     );
-    _phoneController = TextEditingController(text: '');
+    _phoneController = TextEditingController(
+      text: parent?.phoneNumber ?? '',
+    );
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
@@ -73,7 +85,7 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
           _pickedImageFile = File(image.path);
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         CommonMessageBar.showError(
           context,
@@ -114,7 +126,7 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                 const SizedBox(height: 16),
                 CustomButton(
                   borderRadius: 16,
-                  borderColor: AppColors.secondaryColor,
+                  borderColor: AppColors.activeBorderColor,
                   borderWidth: 2,
                   backgroundColor: AppColors.secondaryColor,
                   boxShadow: const [
@@ -129,21 +141,14 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                     Navigator.of(bottomSheetContext).pop();
                     _pickImage(ImageSource.camera);
                   },
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.camera_alt_rounded, color: Colors.white, size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'Kamera İle Çek',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Sora',
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                  child: const Text(
+                    'Kamera İle Çek',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Sora',
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -164,21 +169,14 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                     Navigator.of(bottomSheetContext).pop();
                     _pickImage(ImageSource.gallery);
                   },
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.photo_library_rounded, color: Colors.white, size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'Galeriden Seç',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: 'Sora',
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                  child: const Text(
+                    'Galeriden Seç',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Sora',
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -198,9 +196,13 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
       return;
     }
 
-    final name = _nameController.text.trim();
-    if (name.isEmpty) {
-      CommonMessageBar.showError(context, 'Lütfen Ad ve Soyad alanını doldurun.');
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
+    final email = _emailController.text.trim();
+    final phone = _phoneController.text.trim();
+
+    if (firstName.isEmpty) {
+      CommonMessageBar.showError(context, 'Lütfen adınızı giriniz.');
       return;
     }
 
@@ -208,34 +210,58 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
       _isSaving = true;
     });
 
-    String photoUrl = _currentPhotoUrl;
+    final parentVm = context.read<ParentProfileViewModel>();
+    var photoUrl = _currentPhotoUrl;
 
     if (_pickedImageFile != null) {
-      try {
-        final storageRef = FirebaseStorage.instance
-            .ref()
-            .child('profile_photos')
-            .child('${user.uid}.jpg');
-
-        await storageRef.putFile(_pickedImageFile!);
-        photoUrl = await storageRef.getDownloadURL();
-      } catch (e) {
-        debugPrint('Firebase Storage Yükleme Hatası: $e');
+      final uploadedUrl = await parentVm.uploadAvatar(
+        parentUid: user.uid,
+        imageFile: _pickedImageFile!,
+      );
+      if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
+        photoUrl = uploadedUrl;
       }
     }
 
+    final existingParent = parentVm.state.parent;
+    final updatedParent = (existingParent ??
+            ParentModel(
+              uid: user.uid,
+              firstName: firstName,
+              lastName: lastName,
+              email: email.isNotEmpty ? email : (user.email ?? ''),
+              createdAt: DateTime.now().toUtc(),
+            ))
+        .copyWith(
+      firstName: firstName,
+      lastName: lastName,
+      email: email.isNotEmpty ? email : (user.email ?? ''),
+      phoneNumber: phone.isNotEmpty ? phone : null,
+      photoUrl: photoUrl.isNotEmpty ? photoUrl : null,
+    );
+
+    final success = await parentVm.updateProfile(updatedParent);
+
     try {
-      await user.updateDisplayName(name);
+      await user.updateDisplayName(updatedParent.fullName);
       if (photoUrl.isNotEmpty) {
         await user.updatePhotoURL(photoUrl);
       }
     } catch (_) {}
 
     if (!mounted) return;
-
     setState(() {
       _isSaving = false;
     });
+
+    if (!success) {
+      CommonMessageBar.showError(
+        context,
+        parentVm.state.localizedErrorMessage ??
+            'Profil kaydedilirken bir hata oluştu.',
+      );
+      return;
+    }
 
     CommonMessageBar.showError(
       context,
@@ -255,7 +281,6 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
       body: SafeArea(
         child: Column(
           children: [
-            // Üst Bar
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 16.0,
@@ -285,14 +310,12 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                 ],
               ),
             ),
-
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Profil Fotoğrafı Seçim Kartı
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -371,7 +394,7 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                                 right: 0,
                                 bottom: 0,
                                 child: Container(
-                                  padding: const EdgeInsets.all(4),
+                                  padding: const EdgeInsets.all(5),
                                   decoration: BoxDecoration(
                                     color: AppColors.secondaryColor,
                                     shape: BoxShape.circle,
@@ -380,10 +403,14 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                                       width: 2,
                                     ),
                                   ),
-                                  child: const Icon(
-                                    Icons.camera_alt_rounded,
-                                    size: 14,
-                                    color: Colors.white,
+                                  child: SvgPicture.asset(
+                                    AppAssets.editIcon,
+                                    width: 12,
+                                    height: 12,
+                                    colorFilter: const ColorFilter.mode(
+                                      Colors.white,
+                                      BlendMode.srcIn,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -402,10 +429,11 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                                     fontFamily: 'Sora',
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 6),
                                 CustomButton(
                                   minimumSize: const Size(0, 32),
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                   borderRadius: 14,
                                   borderColor: AppColors.secondaryColor,
                                   borderWidth: 2,
@@ -431,10 +459,11 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                       ),
                     ),
                     const SizedBox(height: 14),
-
-                    // Kişisel Bilgiler Kartı
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 20,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
@@ -464,9 +493,15 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                           ),
                           const SizedBox(height: 10),
                           CustomTextField(
-                            controller: _nameController,
-                            labelText: 'Ad Soyad',
-                            hintText: 'Adınız ve Soyadınız',
+                            controller: _firstNameController,
+                            labelText: 'Ad',
+                            hintText: 'Adınız',
+                          ),
+                          const SizedBox(height: 8),
+                          CustomTextField(
+                            controller: _lastNameController,
+                            labelText: 'Soyad',
+                            hintText: 'Soyadınız',
                           ),
                           const SizedBox(height: 8),
                           CustomTextField(
@@ -484,8 +519,6 @@ class _ParentEditProfileViewState extends State<ParentEditProfileView> {
                       ),
                     ),
                     const SizedBox(height: 18),
-
-                    // Kaydet Butonu
                     CustomButton(
                       height: 50,
                       backgroundColor: AppColors.secondaryColor,

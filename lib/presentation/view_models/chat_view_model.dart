@@ -29,7 +29,8 @@ class ChatState extends BaseState {
   }) {
     return ChatState(
       isLoading: isLoading ?? this.isLoading,
-      errorMessage: clearErrorMessage ? null : errorMessage ?? this.errorMessage,
+      errorMessage:
+          clearErrorMessage ? null : errorMessage ?? this.errorMessage,
       error: clearError ? null : error ?? this.error,
       chats: chats ?? this.chats,
       activeMessages: activeMessages ?? this.activeMessages,
@@ -42,8 +43,13 @@ class ChatViewModel extends BaseViewModel<ChatState> {
 
   final ChatService _service;
   StreamSubscription<List<ChatItemModel>>? _chatsSub;
+  String? _activeUserUid;
 
   void listenToUserChats(String userUid) {
+    if (userUid.isEmpty) return;
+    if (_activeUserUid == userUid && _chatsSub != null) return;
+
+    _activeUserUid = userUid;
     _chatsSub?.cancel();
     setLoading(true);
 
@@ -100,8 +106,10 @@ class ChatViewModel extends BaseViewModel<ChatState> {
   Future<ChatItemModel?> createOrGetIndividualChat({
     required String teacherUid,
     required String teacherName,
+    String? teacherBranch,
     required String parentUid,
     required String parentName,
+    String? studentId,
     required String studentName,
     required String className,
   }) async {
@@ -109,8 +117,10 @@ class ChatViewModel extends BaseViewModel<ChatState> {
       () => _service.createOrGetIndividualChat(
         teacherUid: teacherUid,
         teacherName: teacherName,
+        teacherBranch: teacherBranch,
         parentUid: parentUid,
         parentName: parentName,
+        studentId: studentId,
         studentName: studentName,
         className: className,
       ),

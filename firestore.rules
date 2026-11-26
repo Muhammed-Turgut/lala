@@ -2,41 +2,146 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /parents/{parentUid} {
-      allow create: if request.auth != null
-        && request.auth.uid == parentUid
-        && request.resource.data.uid == parentUid;
-      allow read: if request.auth != null
-        && request.auth.uid == parentUid;
-      allow update: if request.auth != null
-        && request.auth.uid == parentUid
-        && request.resource.data.uid == parentUid;
+    function isSignedIn() {
+      return request.auth != null;
     }
+
+    function classDoc(classId) {
+      return get(/databases/$(database)/documents/classes/$(classId)).data;
+    }
+
+    function isClassTeacher(classId) {
+      let cls = classDoc(classId);
+      return isSignedIn() && (
+        cls.classTeacherUid == request.auth.uid ||
+        (
+          (!('classTeacherUid' in cls) || cls.classTeacherUid == null || cls.classTeacherUid == '') &&
+          ('teacherUids' in cls) &&
+          cls.teacherUids.size() > 0 &&
+          cls.teacherUids[0] == request.auth.uid
+        )
+      );
+    }
+
+    function isAssignedCourseTeacher(classId, courseKey) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/classes/$(classId)/assignments/$(courseKey)) &&
+        get(/databases/$(database)/documents/classes/$(classId)/assignments/$(courseKey)).data.teacherUid == request.auth.uid;
+    }
+
+    function canEditCurriculum(classId, courseKey) {
+      return isClassTeacher(classId) || isAssignedCourseTeacher(classId, courseKey);
+    }
+
+    match /parents/{parentUid} {
+      allow create: if isSignedIn()
+        && request.auth.uid == parentUid
+        && request.resource.data.uid == parentUid;
+      allow read: if isSignedIn();
+      allow update: if isSignedIn()
+        && request.auth.uid == parentUid
+        && request.resource.data.uid == parentUid;
+
+      match /settings/{settingId} {
+        allow read, write: if isSignedIn() && request.auth.uid == parentUid;
+      }
+    }
+
     match /teachers/{teacherUid} {
-      allow create: if request.auth != null
+      allow create: if isSignedIn()
         && request.auth.uid == teacherUid
         && request.resource.data.uid == teacherUid;
-      allow read: if request.auth != null
-        && request.auth.uid == teacherUid;
-      allow update: if request.auth != null
-        && request.auth.uid == teacherUid
-        && request.resource.data.uid == teacherUid;
+      allow read: if isSignedIn();
+      allow update: if isSignedIn() && (
+        (request.auth.uid == teacherUid && request.resource.data.uid == teacherUid) ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['classIds'])
+      );
 
       match /schedule/{scheduleId} {
-        allow read, write: if request.auth != null && request.auth.uid == teacherUid;
+        allow read, write: if isSignedIn() && request.auth.uid == teacherUid;
       }
+    }
+
+    match /students/{studentId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /courseCatalog/{document=**} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /curriculumTemplates/{document=**} {
+      allow read, write: if isSignedIn();
     }
 
     match /classes/{classId} {
-      allow read, write: if request.auth != null;
+      allow read, write: if isSignedIn();
 
-      match /{document=**} {
-        allow read, write: if request.auth != null;
+      // Ders atamaları: Herkes okur; sınıf öğretmeni yönetir (veya ilk kurulumda oluşturulur)
+      match /assignments/{courseKey} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn();
+        allow update, delete: if isClassTeacher(classId);
+      }
+
+      // Branş öğretmeni katılım başvuruları: Öğretmen kendi adına başvurur, sınıf öğretmeni onaylar/reddeder
+      match /joinRequests/{requestId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.teacherUid == request.auth.uid;
+        allow update: if isClassTeacher(classId)
+          || (isSignedIn() && request.resource.data.teacherUid == request.auth.uid);
+        allow delete: if isClassTeacher(classId);
+      }
+
+      // Müfredat ilerlemesi ve üniteler: Yalnızca dersin öğretmeni VEYA sınıfın öğretmeni düzenleyebilir!
+      match /curriculum/{courseKey} {
+        allow read: if isSignedIn();
+        allow write: if canEditCurriculum(classId, courseKey);
+
+        match /units/{unitId} {
+          allow read: if isSignedIn();
+          allow write: if canEditCurriculum(classId, courseKey);
+        }
+      }
+
+      // Sınıftaki diğer alt koleksiyonlar (homeworks, feeds, gallery, students, schedule)
+      match /homeworks/{docId} {
+        allow read, write: if isSignedIn();
+      }
+      match /feeds/{docId} {
+        allow read, write: if isSignedIn();
+      }
+      match /gallery/{docId} {
+        allow read, write: if isSignedIn();
+        match /comments/{commentId} {
+          allow read, write: if isSignedIn();
+        }
+      }
+      match /students/{docId} {
+        allow read, write: if isSignedIn();
+      }
+      match /schedule/{docId} {
+        allow read, write: if isSignedIn();
+      }
+      match /attendance/{dateId} {
+        allow read, write: if isSignedIn();
+        match /records/{studentId} {
+          allow read, write: if isSignedIn();
+        }
       }
     }
 
+    match /attendance/{document=**} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /chats/{document=**} {
+      allow read, write: if isSignedIn();
+    }
+
     match /tmp/{tmpId} {
-      allow read, write: if request.auth != null;
+      allow read, write: if isSignedIn();
     }
   }
 }

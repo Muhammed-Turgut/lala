@@ -31,16 +31,20 @@ class ChatService {
   Future<ChatItemModel> createOrGetIndividualChat({
     required String teacherUid,
     required String teacherName,
+    String? teacherBranch,
     required String parentUid,
     required String parentName,
+    String? studentId,
     required String studentName,
     required String className,
   }) {
     return _repository.createOrGetIndividualChat(
       teacherUid: teacherUid,
       teacherName: teacherName,
+      teacherBranch: teacherBranch,
       parentUid: parentUid,
       parentName: parentName,
+      studentId: studentId,
       studentName: studentName,
       className: className,
     );
