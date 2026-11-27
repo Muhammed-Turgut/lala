@@ -1,11 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/core/errors/app_error.dart';
+import 'package:lala/core/errors/error_handler.dart';
 import 'package:lala/core/models/chat_item_model.dart';
 import 'package:lala/core/models/chat_message_model.dart';
 import 'package:lala/presentation/view_models/chat_view_model.dart';
 import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
+import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
@@ -26,6 +29,7 @@ class ChatDetailView extends StatefulWidget {
 class _ChatDetailViewState extends State<ChatDetailView> {
   final TextEditingController _messageController = TextEditingController();
   bool _isSending = false;
+  String? _lastAutoReadMessageId;
 
   @override
   void initState() {
@@ -98,7 +102,7 @@ class _ChatDetailViewState extends State<ChatDetailView> {
     setState(() => _isSending = true);
     _messageController.clear();
 
-    await context.read<ChatViewModel>().sendMessage(
+    final ok = await context.read<ChatViewModel>().sendMessage(
           chatId: widget.chatItem.id,
           senderId: user.uid,
           senderName: sender.senderName,
@@ -109,6 +113,18 @@ class _ChatDetailViewState extends State<ChatDetailView> {
 
     if (!mounted) return;
     setState(() => _isSending = false);
+
+    if (!ok) {
+      if (_messageController.text.isEmpty) {
+        _messageController.text = text;
+      }
+      final errorMsg =
+          context.read<ChatViewModel>().state.localizedErrorMessage;
+      CommonMessageBar.showError(
+        context,
+        errorMsg ?? 'Mesaj gönderilirken bir sorun oluştu.',
+      );
+    }
   }
 
   @override
@@ -198,6 +214,26 @@ class _ChatDetailViewState extends State<ChatDetailView> {
                   );
                 }
 
+                if (snapshot.hasError && !snapshot.hasData) {
+                  final appError = ErrorHandler.handle(snapshot.error);
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Text(
+                        appError.localizedMessage,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Sora',
+                          color: Colors.black54,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
                 final messages = snapshot.data ?? const [];
                 if (messages.isEmpty) {
                   return Center(
@@ -216,6 +252,22 @@ class _ChatDetailViewState extends State<ChatDetailView> {
                       ),
                     ),
                   );
+                }
+
+                final lastMsg = messages.last;
+                if (currentUid != null &&
+                    currentUid.isNotEmpty &&
+                    lastMsg.senderUid != null &&
+                    lastMsg.senderUid != currentUid &&
+                    _lastAutoReadMessageId != lastMsg.id) {
+                  _lastAutoReadMessageId = lastMsg.id;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted) return;
+                    context.read<ChatViewModel>().markChatAsRead(
+                          chatId: widget.chatItem.id,
+                          userUid: currentUid,
+                        );
+                  });
                 }
 
                 return ListView.builder(

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:lala/core/errors/app_error.dart';
 import 'package:lala/core/models/app_notification_model.dart';
+import 'package:lala/core/models/chat_item_model.dart';
 import 'package:lala/core/models/parent_preference_model.dart';
 import 'package:lala/core/models/schedule_item_model.dart';
 import 'package:lala/core/models/teacher_preference_model.dart';
@@ -98,6 +100,7 @@ class NotificationViewModel extends BaseViewModel<NotificationState> {
   String? _activeUid;
   NotificationRecipientRole? _boundRole;
   String? _registeredToken;
+  int _bindGeneration = 0;
   bool _initialSnapshotProcessed = false;
   final Set<String> _seenNotificationIds = <String>{};
 
@@ -132,6 +135,7 @@ class NotificationViewModel extends BaseViewModel<NotificationState> {
       return;
     }
 
+    final gen = ++_bindGeneration;
     _activeUid = uid;
     _boundRole = role;
     _initialSnapshotProcessed = false;
@@ -140,22 +144,14 @@ class NotificationViewModel extends BaseViewModel<NotificationState> {
     _inboxSub?.cancel();
     _tokenRefreshSub?.cancel();
 
-    state = state.copyWith(isLoading: true, activeRole: role);
+    state = state.copyWith(
+      isLoading: true,
+      activeRole: role,
+      clearError: true,
+      clearErrorMessage: true,
+    );
 
-    await _localService.initialize();
-    await _syncFcmToken(uid, role);
-
-    _tokenRefreshSub = _localService.onTokenRefresh.listen((newToken) {
-      if (_activeUid != null && _boundRole != null) {
-        _registeredToken = newToken;
-        _notificationService.registerFcmToken(
-          uid: _activeUid!,
-          role: _boundRole!,
-          token: newToken,
-        );
-      }
-    });
-
+    // Gerçek zamanlı Firestore bildirim akışını izin/token beklemeden hemen başlat
     _inboxSub = _notificationService
         .streamNotifications(uid: uid, role: role)
         .listen(
@@ -173,12 +169,100 @@ class NotificationViewModel extends BaseViewModel<NotificationState> {
             }
           }
         }
-        state = state.copyWith(notifications: items, isLoading: false);
+        state = state.copyWith(
+          notifications: items,
+          isLoading: false,
+          clearError: true,
+          clearErrorMessage: true,
+        );
       },
       onError: (e) {
+        debugPrint('NotificationViewModel._inboxSub error: $e');
+        _inboxSub = null;
         handleError(e);
       },
     );
+
+    await _localService.initialize();
+    if (gen != _bindGeneration || _activeUid != uid) return;
+
+    await _syncFcmToken(uid, role);
+    if (gen != _bindGeneration || _activeUid != uid) return;
+
+    _tokenRefreshSub = _localService.onTokenRefresh.listen((newToken) {
+      if (_activeUid != null && _boundRole != null) {
+        _registeredToken = newToken;
+        _notificationService.registerFcmToken(
+          uid: _activeUid!,
+          role: _boundRole!,
+          token: newToken,
+        );
+      }
+    });
+  }
+
+  /// Sohbet kanalına karşı taraftan yeni mesaj düştüğünde, bildirim kutusu kaydı
+  /// gecikse veya oluşmasa bile tekil (deduplicated) yerel bildirim ve kutu kaydı üretir.
+  Future<void> handleIncomingChatActivity(
+    ChatItemModel chat,
+    String recipientUid,
+  ) async {
+    if (recipientUid.isEmpty) return;
+    if (chat.lastSenderUid == null || chat.lastSenderUid == recipientUid) {
+      return;
+    }
+
+    final msgKey =
+        (chat.lastMessageId != null && chat.lastMessageId!.isNotEmpty)
+            ? chat.lastMessageId!
+            : '${chat.id}_${chat.lastMessageTime?.millisecondsSinceEpoch ?? 0}';
+    final notifId = 'chat_msg_$msgKey';
+
+    // Göndericinin yazdığı inbox bildirimi zaten ulaştıysa tekrarlama
+    if (_seenNotificationIds.contains(notifId)) return;
+
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    if (_activeUid != recipientUid || _boundRole == null) return;
+    if (!_seenNotificationIds.add(notifId)) return;
+
+    final role = _boundRole!;
+    final senderLabel = (chat.lastSenderName != null &&
+            chat.lastSenderName!.trim().isNotEmpty)
+        ? chat.lastSenderName!.trim()
+        : chat.displayTitleFor(recipientUid);
+    final title = role == NotificationRecipientRole.parent
+        ? '$senderLabel (Öğretmen Mesajı)'
+        : '$senderLabel (Veli Mesajı)';
+
+    final fallbackNotification = AppNotificationModel(
+      id: notifId,
+      recipientUid: recipientUid,
+      recipientRole: role,
+      type: AppNotificationType.chatMessage,
+      title: title,
+      body: chat.lastMessage,
+      className: chat.className,
+      studentId: chat.studentId,
+      studentName: chat.studentName,
+      targetEntityId: chat.id,
+      senderUid: chat.lastSenderUid,
+      senderName: senderLabel,
+      createdAt: chat.lastMessageTime ?? DateTime.now(),
+    );
+
+    _maybeShowLocalBanner(fallbackNotification, role);
+
+    if (state.notifications.every((n) => n.id != notifId)) {
+      state = state.copyWith(
+        notifications: [fallbackNotification, ...state.notifications],
+      );
+    }
+
+    try {
+      await _notificationService.sendNotification(fallbackNotification);
+    } catch (e) {
+      debugPrint('handleIncomingChatActivity persist fallback error: $e');
+    }
   }
 
   Future<void> _syncFcmToken(
@@ -298,6 +382,7 @@ class NotificationViewModel extends BaseViewModel<NotificationState> {
     final role = _boundRole;
     final token = _registeredToken;
 
+    _bindGeneration++;
     _inboxSub?.cancel();
     _tokenRefreshSub?.cancel();
     _inboxSub = null;

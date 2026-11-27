@@ -100,9 +100,15 @@ class AttendanceViewModel extends BaseViewModel<AttendanceState> {
     _recordsSub =
         _service.streamAttendance(classId: classId, date: date).listen(
       (records) {
-        state = state.copyWith(records: records, isLoading: false);
+        state = state.copyWith(
+          records: records,
+          isLoading: false,
+          clearError: true,
+          clearErrorMessage: true,
+        );
       },
       onError: (e) {
+        _recordsSub = null;
         handleError(e);
       },
     );
@@ -139,6 +145,8 @@ class AttendanceViewModel extends BaseViewModel<AttendanceState> {
         }
       },
       onError: (e) {
+        _studentTodaySub = null;
+        _activeStudentTodayKey = null;
         handleError(e);
       },
     );
@@ -174,6 +182,15 @@ class AttendanceViewModel extends BaseViewModel<AttendanceState> {
     String studentId,
   ) {
     return _service.streamStudentAttendanceHistory(studentId);
+  }
+
+  void reset() {
+    _recordsSub?.cancel();
+    _studentTodaySub?.cancel();
+    _recordsSub = null;
+    _studentTodaySub = null;
+    _activeStudentTodayKey = null;
+    state = const AttendanceState();
   }
 
   @override

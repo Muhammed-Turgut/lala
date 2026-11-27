@@ -93,36 +93,60 @@ class ClassViewModel extends BaseViewModel<ClassState> {
     setLoading(true);
     _homeworksSub = _service.streamHomeworks(classId).listen(
       (homeworks) {
-        state = state.copyWith(homeworks: homeworks, isLoading: false);
+        state = state.copyWith(
+          homeworks: homeworks,
+          isLoading: false,
+          clearError: true,
+          clearErrorMessage: true,
+        );
       },
       onError: (e) {
+        _homeworksSub = null;
         handleError(e);
       },
     );
 
     _feedsSub = _service.streamFeeds(classId).listen(
       (feeds) {
-        state = state.copyWith(feeds: feeds, isLoading: false);
+        state = state.copyWith(
+          feeds: feeds,
+          isLoading: false,
+          clearError: true,
+          clearErrorMessage: true,
+        );
       },
       onError: (e) {
+        _feedsSub = null;
         handleError(e);
       },
     );
 
     _gallerySub = _service.streamGallery(classId).listen(
       (gallery) {
-        state = state.copyWith(gallery: gallery, isLoading: false);
+        state = state.copyWith(
+          gallery: gallery,
+          isLoading: false,
+          clearError: true,
+          clearErrorMessage: true,
+        );
       },
       onError: (e) {
+        _gallerySub = null;
         handleError(e);
       },
     );
 
     _studentsSub = _service.streamStudentsForClass(classId).listen(
       (students) {
-        state = state.copyWith(students: students, isLoading: false);
+        state = state.copyWith(
+          students: students,
+          isLoading: false,
+          clearError: true,
+          clearErrorMessage: true,
+        );
       },
       onError: (e) {
+        _studentsSub = null;
         handleError(e);
       },
     );
@@ -517,6 +541,18 @@ class ClassViewModel extends BaseViewModel<ClassState> {
       return true;
     });
     return result ?? false;
+  }
+
+  void reset() {
+    _homeworksSub?.cancel();
+    _feedsSub?.cancel();
+    _gallerySub?.cancel();
+    _studentsSub?.cancel();
+    _homeworksSub = null;
+    _feedsSub = null;
+    _gallerySub = null;
+    _studentsSub = null;
+    state = const ClassState();
   }
 
   @override

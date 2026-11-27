@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:lala/core/errors/app_error.dart';
 import 'package:lala/core/models/app_notification_model.dart';
 import 'package:lala/core/models/chat_item_model.dart';
@@ -6,6 +7,11 @@ import 'package:lala/core/models/chat_message_model.dart';
 import 'package:lala/data/services/chat_service.dart';
 import 'package:lala/data/services/notification_service.dart';
 import 'package:lala/presentation/view_models/base_state.dart';
+
+typedef IncomingChatActivityCallback = void Function(
+  ChatItemModel chat,
+  String recipientUid,
+);
 
 class ChatState extends BaseState {
   const ChatState({
@@ -44,23 +50,60 @@ class ChatViewModel extends BaseViewModel<ChatState> {
   ChatViewModel(
     this._service, {
     this._notificationService,
+    this._onIncomingChatActivity,
   }) : super(const ChatState());
 
   final ChatService _service;
   final NotificationService? _notificationService;
+  final IncomingChatActivityCallback? _onIncomingChatActivity;
+
   StreamSubscription<List<ChatItemModel>>? _chatsSub;
   String? _activeUserUid;
+  bool _initialChatsSnapshotHandled = false;
+  final Map<String, String> _chatMessageSignatures = <String, String>{};
+
+  String _signatureForChat(ChatItemModel chat) {
+    return '${chat.lastMessageId ?? ''}|'
+        '${chat.lastMessageTime?.toIso8601String() ?? ''}|'
+        '${chat.lastMessage}';
+  }
 
   void listenToUserChats(String userUid) {
     if (userUid.isEmpty) return;
     if (_activeUserUid == userUid && _chatsSub != null) return;
 
     _activeUserUid = userUid;
+    _initialChatsSnapshotHandled = false;
+    _chatMessageSignatures.clear();
     _chatsSub?.cancel();
     setLoading(true);
 
     _chatsSub = _service.streamUserChats(userUid).listen(
       (chats) {
+        if (!_initialChatsSnapshotHandled) {
+          _initialChatsSnapshotHandled = true;
+          for (final c in chats) {
+            _chatMessageSignatures[c.id] = _signatureForChat(c);
+          }
+        } else {
+          for (final c in chats) {
+            final nextSig = _signatureForChat(c);
+            final prevSig = _chatMessageSignatures[c.id];
+            _chatMessageSignatures[c.id] = nextSig;
+
+            final hasNewMessage = prevSig != nextSig &&
+                c.lastMessage.trim().isNotEmpty &&
+                c.lastMessage != 'Sohbet başlatıldı.';
+            final fromOtherUser = c.lastSenderUid != null &&
+                c.lastSenderUid!.isNotEmpty &&
+                c.lastSenderUid != userUid;
+
+            if (hasNewMessage && fromOtherUser) {
+              _onIncomingChatActivity?.call(c, userUid);
+            }
+          }
+        }
+
         state = state.copyWith(
           chats: chats,
           isLoading: false,
@@ -69,6 +112,9 @@ class ChatViewModel extends BaseViewModel<ChatState> {
         );
       },
       onError: (e) {
+        debugPrint('ChatViewModel.listenToUserChats error: $e');
+        _chatsSub = null;
+        _activeUserUid = null;
         state = state.copyWith(isLoading: false);
       },
     );
@@ -82,6 +128,49 @@ class ChatViewModel extends BaseViewModel<ChatState> {
       chatId: chatId,
       currentUserId: currentUserId,
     );
+  }
+
+  List<String> _resolveRecipientUids({
+    required String chatId,
+    required String senderId,
+    required ChatItemModel? resolvedChat,
+  }) {
+    final candidates = <String>{
+      ...(resolvedChat?.participantUids ?? const <String>[]),
+      if (resolvedChat?.teacherUid != null) resolvedChat!.teacherUid!,
+      if (resolvedChat?.parentUid != null) resolvedChat!.parentUid!,
+    };
+
+    if (candidates.where((u) => u.trim().isNotEmpty && u != senderId).isEmpty &&
+        chatId.startsWith('chat_')) {
+      final parts = chatId.substring(5).split('_');
+      if (parts.length == 2) {
+        candidates.addAll(parts);
+      }
+    }
+
+    return candidates
+        .map((u) => u.trim())
+        .where((u) => u.isNotEmpty && u != senderId)
+        .toList();
+  }
+
+  NotificationRecipientRole _resolveRecipientRole({
+    required String recipientUid,
+    required bool senderIsTeacher,
+    required ChatItemModel? resolvedChat,
+  }) {
+    if (resolvedChat?.parentUid != null &&
+        resolvedChat!.parentUid == recipientUid) {
+      return NotificationRecipientRole.parent;
+    }
+    if (resolvedChat?.teacherUid != null &&
+        resolvedChat!.teacherUid == recipientUid) {
+      return NotificationRecipientRole.teacher;
+    }
+    return senderIsTeacher
+        ? NotificationRecipientRole.parent
+        : NotificationRecipientRole.teacher;
   }
 
   Future<bool> sendMessage({
@@ -98,6 +187,22 @@ class ChatViewModel extends BaseViewModel<ChatState> {
     final timeStr = '$hourStr:$minStr';
     final trimmedText = text.trim();
 
+    ChatItemModel? resolvedChat = chatItem;
+    if (resolvedChat == null) {
+      for (final c in state.chats) {
+        if (c.id == chatId) {
+          resolvedChat = c;
+          break;
+        }
+      }
+    }
+
+    final recipientUids = _resolveRecipientUids(
+      chatId: chatId,
+      senderId: senderId,
+      resolvedChat: resolvedChat,
+    );
+
     final message = ChatMessageModel(
       id: '',
       chatId: chatId,
@@ -110,49 +215,46 @@ class ChatViewModel extends BaseViewModel<ChatState> {
     );
 
     final result = await executeWithErrorHandling<bool>(() async {
-      await _service.sendMessage(chatId: chatId, message: message);
+      final savedMsg = await _service.sendMessage(
+        chatId: chatId,
+        message: message,
+        recipientUids: recipientUids,
+      );
 
-      if (_notificationService != null) {
-        ChatItemModel? resolvedChat = chatItem;
-        if (resolvedChat == null) {
-          for (final c in state.chats) {
-            if (c.id == chatId) {
-              resolvedChat = c;
-              break;
-            }
-          }
-        }
-        final participants = resolvedChat?.participantUids ?? const <String>[];
-        final recipientRole = isTeacher
-            ? NotificationRecipientRole.parent
-            : NotificationRecipientRole.teacher;
-        final title = isTeacher
-            ? '$senderName (Öğretmen Mesajı)'
-            : '$senderName (Veli Mesajı)';
+      if (_notificationService != null && recipientUids.isNotEmpty) {
+        try {
+          final title = isTeacher
+              ? '$senderName (Öğretmen Mesajı)'
+              : '$senderName (Veli Mesajı)';
+          final notifId = 'chat_msg_${savedMsg.id}';
 
-        final outgoing = participants
-            .where((uid) => uid.trim().isNotEmpty && uid != senderId)
-            .map(
-              (recipientUid) => AppNotificationModel(
-                id: '',
-                recipientUid: recipientUid,
-                recipientRole: recipientRole,
-                type: AppNotificationType.chatMessage,
-                title: title,
-                body: trimmedText,
-                className: resolvedChat?.className,
-                studentId: resolvedChat?.studentId,
-                studentName: resolvedChat?.studentName,
-                targetEntityId: chatId,
-                senderUid: senderId,
-                senderName: senderName,
-                createdAt: now,
-              ),
-            )
-            .toList();
+          final outgoing = recipientUids
+              .map(
+                (recipientUid) => AppNotificationModel(
+                  id: notifId,
+                  recipientUid: recipientUid,
+                  recipientRole: _resolveRecipientRole(
+                    recipientUid: recipientUid,
+                    senderIsTeacher: isTeacher,
+                    resolvedChat: resolvedChat,
+                  ),
+                  type: AppNotificationType.chatMessage,
+                  title: title,
+                  body: trimmedText,
+                  className: resolvedChat?.className,
+                  studentId: resolvedChat?.studentId,
+                  studentName: resolvedChat?.studentName,
+                  targetEntityId: chatId,
+                  senderUid: senderId,
+                  senderName: senderName,
+                  createdAt: now,
+                ),
+              )
+              .toList();
 
-        if (outgoing.isNotEmpty) {
           await _notificationService.sendNotificationsBatch(outgoing);
+        } catch (e) {
+          debugPrint('ChatViewModel notification dispatch error: $e');
         }
       }
       return true;
@@ -189,6 +291,15 @@ class ChatViewModel extends BaseViewModel<ChatState> {
     required String userUid,
   }) async {
     await _service.markChatAsRead(chatId: chatId, userUid: userUid);
+  }
+
+  void reset() {
+    _chatsSub?.cancel();
+    _chatsSub = null;
+    _activeUserUid = null;
+    _initialChatsSnapshotHandled = false;
+    _chatMessageSignatures.clear();
+    state = const ChatState();
   }
 
   @override

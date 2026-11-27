@@ -9,8 +9,14 @@ import 'package:lala/core/models/student_model.dart';
 import 'package:lala/data/services/parent_auth_service.dart';
 import 'package:lala/data/services/profile_service.dart';
 import 'package:lala/data/services/teacher_auth_service.dart';
+import 'package:lala/presentation/view_models/attendance_view_model.dart';
+import 'package:lala/presentation/view_models/chat_view_model.dart';
+import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/curriculum_view_model.dart';
 import 'package:lala/presentation/view_models/notification_view_model.dart';
 import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
+import 'package:lala/presentation/view_models/schedule_view_model.dart';
+import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_edit_icon_button.dart';
@@ -223,6 +229,16 @@ class _ParentProfileViewState extends State<ParentProfileView> {
     );
   }
 
+  void _resetSessionViewModels(BuildContext context) {
+    context.read<ParentProfileViewModel>().reset();
+    context.read<TeacherProfileViewModel>().reset();
+    context.read<ChatViewModel>().reset();
+    context.read<ClassViewModel>().reset();
+    context.read<CurriculumViewModel>().reset();
+    context.read<ScheduleViewModel>().reset();
+    context.read<AttendanceViewModel>().reset();
+  }
+
   Future<void> _showDeleteConfirmationDialog(BuildContext context) async {
     final confirmed = await DeleteAccountDialog.show(context);
 
@@ -231,14 +247,15 @@ class _ParentProfileViewState extends State<ParentProfileView> {
         final parentAuthService = context.read<ParentAuthService>();
         final teacherAuthService = context.read<TeacherAuthService>();
         final profileService = context.read<ProfileService>();
-        final parentVm = context.read<ParentProfileViewModel>();
         final notificationVm = context.read<NotificationViewModel>();
         final currentUser = FirebaseAuth.instance.currentUser;
         if (currentUser != null) {
           final parentDoc =
               await profileService.getParentProfile(currentUser.uid);
           await notificationVm.unbindAndCleanup();
-          parentVm.reset();
+          if (context.mounted) {
+            _resetSessionViewModels(context);
+          }
           if (parentDoc != null) {
             await parentAuthService.deleteAccount();
           } else {
@@ -930,7 +947,7 @@ class _ParentProfileViewState extends State<ParentProfileView> {
             try {
               await context.read<NotificationViewModel>().unbindAndCleanup();
               if (context.mounted) {
-                context.read<ParentProfileViewModel>().reset();
+                _resetSessionViewModels(context);
               }
               await FirebaseAuth.instance.signOut();
               if (context.mounted) {

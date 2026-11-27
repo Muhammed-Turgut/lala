@@ -100,6 +100,7 @@ class ScheduleViewModel extends BaseViewModel<ScheduleState> {
         );
       },
       onError: (e) {
+        _scheduleSub = null;
         handleError(e);
       },
     );
@@ -111,9 +112,15 @@ class ScheduleViewModel extends BaseViewModel<ScheduleState> {
 
     _scheduleSub = _service.streamSchedule(classId).listen(
       (items) {
-        state = state.copyWith(items: items, isLoading: false);
+        state = state.copyWith(
+          items: items,
+          isLoading: false,
+          clearError: true,
+          clearErrorMessage: true,
+        );
       },
       onError: (e) {
+        _scheduleSub = null;
         handleError(e);
       },
     );
@@ -160,6 +167,12 @@ class ScheduleViewModel extends BaseViewModel<ScheduleState> {
       return true;
     });
     return result ?? false;
+  }
+
+  void reset() {
+    _scheduleSub?.cancel();
+    _scheduleSub = null;
+    state = const ScheduleState();
   }
 
   @override

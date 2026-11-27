@@ -29,6 +29,7 @@ class ChatItemModel {
     required this.time,
     required this.category,
     this.unreadCount = 0,
+    this.unreadByUser = const {},
     this.isOnline = false,
     this.participantUids = const [],
     this.studentId,
@@ -40,6 +41,9 @@ class ChatItemModel {
     this.parentUid,
     this.parentName,
     this.lastMessageTime,
+    this.lastMessageId,
+    this.lastSenderUid,
+    this.lastSenderName,
   });
 
   final String id;
@@ -50,6 +54,7 @@ class ChatItemModel {
   final String time;
   final ChatCategory category;
   final int unreadCount;
+  final Map<String, int> unreadByUser;
   final bool isOnline;
   final List<String> participantUids;
   final String? studentId;
@@ -61,6 +66,22 @@ class ChatItemModel {
   final String? parentUid;
   final String? parentName;
   final DateTime? lastMessageTime;
+  final String? lastMessageId;
+  final String? lastSenderUid;
+  final String? lastSenderName;
+
+  /// Görüntüleyen kullanıcıya özel okunmamış mesaj sayısını döndürür.
+  int unreadCountFor(String? viewerUid) {
+    if (viewerUid != null && viewerUid.isNotEmpty) {
+      if (unreadByUser.containsKey(viewerUid)) {
+        return unreadByUser[viewerUid] ?? 0;
+      }
+      if (lastSenderUid != null && lastSenderUid == viewerUid) {
+        return 0;
+      }
+    }
+    return unreadCount;
+  }
 
   /// Görüntüleyen kullanıcıya göre doğru karşı taraf başlığını döndürür.
   String displayTitleFor(String? viewerUid) {
@@ -122,6 +143,7 @@ class ChatItemModel {
     String? time,
     ChatCategory? category,
     int? unreadCount,
+    Map<String, int>? unreadByUser,
     bool? isOnline,
     List<String>? participantUids,
     String? studentId,
@@ -133,6 +155,9 @@ class ChatItemModel {
     String? parentUid,
     String? parentName,
     DateTime? lastMessageTime,
+    String? lastMessageId,
+    String? lastSenderUid,
+    String? lastSenderName,
   }) {
     return ChatItemModel(
       id: id ?? this.id,
@@ -143,6 +168,7 @@ class ChatItemModel {
       time: time ?? this.time,
       category: category ?? this.category,
       unreadCount: unreadCount ?? this.unreadCount,
+      unreadByUser: unreadByUser ?? this.unreadByUser,
       isOnline: isOnline ?? this.isOnline,
       participantUids: participantUids ?? this.participantUids,
       studentId: studentId ?? this.studentId,
@@ -154,6 +180,9 @@ class ChatItemModel {
       parentUid: parentUid ?? this.parentUid,
       parentName: parentName ?? this.parentName,
       lastMessageTime: lastMessageTime ?? this.lastMessageTime,
+      lastMessageId: lastMessageId ?? this.lastMessageId,
+      lastSenderUid: lastSenderUid ?? this.lastSenderUid,
+      lastSenderName: lastSenderName ?? this.lastSenderName,
     );
   }
 
@@ -167,6 +196,7 @@ class ChatItemModel {
       'time': time,
       'category': category.name,
       'unreadCount': unreadCount,
+      'unreadByUser': unreadByUser,
       'isOnline': isOnline,
       'participantUids': participantUids,
       if (studentId != null) 'studentId': studentId,
@@ -179,10 +209,23 @@ class ChatItemModel {
       if (parentName != null) 'parentName': parentName,
       if (lastMessageTime != null)
         'lastMessageTime': lastMessageTime!.toIso8601String(),
+      if (lastMessageId != null) 'lastMessageId': lastMessageId,
+      if (lastSenderUid != null) 'lastSenderUid': lastSenderUid,
+      if (lastSenderName != null) 'lastSenderName': lastSenderName,
     };
   }
 
   factory ChatItemModel.fromMap(Map<String, dynamic> map, [String? docId]) {
+    final rawUnreadMap = map['unreadByUser'];
+    final parsedUnreadByUser = <String, int>{};
+    if (rawUnreadMap is Map) {
+      rawUnreadMap.forEach((key, value) {
+        if (key != null && value is num) {
+          parsedUnreadByUser[key.toString()] = value.toInt();
+        }
+      });
+    }
+
     return ChatItemModel(
       id: docId ?? (map['id'] as String? ?? ''),
       studentIndex: (map['studentIndex'] as num?)?.toInt() ?? 0,
@@ -192,6 +235,7 @@ class ChatItemModel {
       time: map['time'] as String? ?? '',
       category: ChatCategory.fromString(map['category'] as String?),
       unreadCount: (map['unreadCount'] as num?)?.toInt() ?? 0,
+      unreadByUser: parsedUnreadByUser,
       isOnline: map['isOnline'] as bool? ?? false,
       participantUids:
           List<String>.from(map['participantUids'] as List? ?? const []),
@@ -206,6 +250,9 @@ class ChatItemModel {
       lastMessageTime: map['lastMessageTime'] != null
           ? DateTime.tryParse(map['lastMessageTime'] as String)
           : null,
+      lastMessageId: map['lastMessageId'] as String?,
+      lastSenderUid: map['lastSenderUid'] as String?,
+      lastSenderName: map['lastSenderName'] as String?,
     );
   }
 }

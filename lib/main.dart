@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lala/core/models/app_notification_model.dart';
 import 'package:lala/core/route/app_router.dart';
 import 'package:lala/data/repositories/assignment_repository.dart';
 import 'package:lala/data/repositories/attendance_repository.dart';
@@ -43,6 +44,32 @@ import 'package:provider/provider.dart';
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  if (message.notification == null && message.data.isNotEmpty) {
+    final data = message.data;
+    final title = data['title']?.toString() ?? '';
+    final body = data['body']?.toString() ?? '';
+    if (title.isNotEmpty || body.isNotEmpty) {
+      final local = LocalNotificationService();
+      await local.showInstantNotification(
+        AppNotificationModel(
+          id: data['id']?.toString() ??
+              message.messageId ??
+              DateTime.now().millisecondsSinceEpoch.toString(),
+          recipientUid: data['recipientUid']?.toString() ?? '',
+          recipientRole: NotificationRecipientRole.fromString(
+            data['recipientRole']?.toString(),
+          ),
+          type: AppNotificationType.fromString(data['type']?.toString()),
+          title: title.isNotEmpty ? title : 'Lala Bildirimi',
+          body: body,
+          classId: data['classId']?.toString(),
+          studentId: data['studentId']?.toString(),
+          targetEntityId: data['targetEntityId']?.toString(),
+          createdAt: DateTime.now(),
+        ),
+      );
+    }
+  }
 }
 
 Future<void> main() async {
@@ -230,10 +257,14 @@ class MyApp extends StatelessWidget {
           create: (context) => ChatService(context.read<ChatRepository>()),
         ),
         ChangeNotifierProvider<ChatViewModel>(
-          create: (context) => ChatViewModel(
-            context.read<ChatService>(),
-            notificationService: context.read<NotificationService>(),
-          ),
+          create: (context) {
+            final notificationVm = context.read<NotificationViewModel>();
+            return ChatViewModel(
+              context.read<ChatService>(),
+              notificationService: context.read<NotificationService>(),
+              onIncomingChatActivity: notificationVm.handleIncomingChatActivity,
+            );
+          },
         ),
       ],
       child: MaterialApp.router(routerConfig: AppRouter.router),

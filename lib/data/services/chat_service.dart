@@ -21,11 +21,16 @@ class ChatService {
     );
   }
 
-  Future<void> sendMessage({
+  Future<ChatMessageModel> sendMessage({
     required String chatId,
     required ChatMessageModel message,
+    List<String> recipientUids = const [],
   }) {
-    return _repository.sendMessage(chatId: chatId, message: message);
+    return _repository.sendMessage(
+      chatId: chatId,
+      message: message,
+      recipientUids: recipientUids,
+    );
   }
 
   Future<ChatItemModel> createOrGetIndividualChat({

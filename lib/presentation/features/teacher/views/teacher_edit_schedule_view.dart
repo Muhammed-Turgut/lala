@@ -27,6 +27,7 @@ class TeacherEditScheduleView extends StatefulWidget {
 class _TeacherEditScheduleViewState extends State<TeacherEditScheduleView> {
   int _selectedDayIndex = 0; // 0: Pzt, 1: Sal, 2: Çar, 3: Per, 4: Cum
   bool _isSaving = false;
+  bool _filterOnlySelectedClass = true;
 
   String? _selectedClassId;
   String? _selectedCourseName;
@@ -277,9 +278,16 @@ class _TeacherEditScheduleViewState extends State<TeacherEditScheduleView> {
       _selectedCourseName = activeCourses.first;
     }
 
-    final dayItems = scheduleVm.state.items
+    final rawDayItems = scheduleVm.state.items
         .where((item) => item.dayIndex == _selectedDayIndex)
         .toList();
+
+    final dayItems = rawDayItems.where((item) {
+      if (!_filterOnlySelectedClass || selectedClass == null) return true;
+      return item.classId == selectedClass.id ||
+          item.className == selectedClass.name;
+    }).toList()
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
@@ -670,14 +678,79 @@ class _TeacherEditScheduleViewState extends State<TeacherEditScheduleView> {
                     const SizedBox(height: 24),
 
                     // Mevcut Günün Ders Programı Listesi
-                    Text(
-                      '📅 ${DaySelectorWidget.defaultDays[_selectedDayIndex].name} Ders Çizelgesi (${dayItems.length} Ders)',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        fontFamily: 'Sora',
-                        color: Colors.black87,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '📅 ${DaySelectorWidget.defaultDays[_selectedDayIndex].name} Çizelgesi (${dayItems.length} Ders)',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Sora',
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ),
+                        if (selectedClass != null) ...[
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _filterOnlySelectedClass =
+                                    !_filterOnlySelectedClass;
+                              });
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _filterOnlySelectedClass
+                                    ? AppColors.secondaryColor.withAlpha(25)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: _filterOnlySelectedClass
+                                      ? AppColors.secondaryColor
+                                      : AppColors.borderColor,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _filterOnlySelectedClass
+                                        ? Icons.filter_alt_rounded
+                                        : Icons.filter_alt_off_rounded,
+                                    size: 14,
+                                    color: _filterOnlySelectedClass
+                                        ? AppColors.secondaryColor
+                                        : Colors.grey[700],
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _filterOnlySelectedClass
+                                        ? selectedClass.name
+                                        : 'Tüm Sınıflar',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Sora',
+                                      color: _filterOnlySelectedClass
+                                          ? AppColors.secondaryColor
+                                          : Colors.grey[700],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 10),
 

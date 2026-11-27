@@ -9,8 +9,13 @@ import 'package:lala/core/models/class_model.dart';
 import 'package:lala/core/models/teacher_model.dart';
 import 'package:lala/data/services/parent_auth_service.dart';
 import 'package:lala/data/services/teacher_auth_service.dart';
+import 'package:lala/presentation/view_models/attendance_view_model.dart';
+import 'package:lala/presentation/view_models/chat_view_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/curriculum_view_model.dart';
 import 'package:lala/presentation/view_models/notification_view_model.dart';
+import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
+import 'package:lala/presentation/view_models/schedule_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
@@ -345,6 +350,16 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
     );
   }
 
+  void _resetSessionViewModels(BuildContext context) {
+    context.read<TeacherProfileViewModel>().reset();
+    context.read<ParentProfileViewModel>().reset();
+    context.read<ChatViewModel>().reset();
+    context.read<ClassViewModel>().reset();
+    context.read<CurriculumViewModel>().reset();
+    context.read<ScheduleViewModel>().reset();
+    context.read<AttendanceViewModel>().reset();
+  }
+
   Future<void> _showDeleteConfirmationDialog(BuildContext context) async {
     final confirmed = await DeleteAccountDialog.show(context);
 
@@ -352,12 +367,17 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
       try {
         final parentAuthService = context.read<ParentAuthService>();
         final teacherAuthService = context.read<TeacherAuthService>();
+        final notificationVm = context.read<NotificationViewModel>();
         final currentUser = FirebaseAuth.instance.currentUser;
         if (currentUser != null) {
           final teacherDoc = await FirebaseFirestore.instance
               .collection('teachers')
               .doc(currentUser.uid)
               .get();
+          await notificationVm.unbindAndCleanup();
+          if (context.mounted) {
+            _resetSessionViewModels(context);
+          }
           if (teacherDoc.exists) {
             await teacherAuthService.deleteAccount();
           } else {
@@ -1136,7 +1156,7 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
             try {
               await context.read<NotificationViewModel>().unbindAndCleanup();
               if (context.mounted) {
-                context.read<TeacherProfileViewModel>().reset();
+                _resetSessionViewModels(context);
               }
               await FirebaseAuth.instance.signOut();
               if (context.mounted) {

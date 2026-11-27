@@ -14,9 +14,10 @@ abstract interface class ChatRepository {
     String? currentUserId,
   });
 
-  Future<void> sendMessage({
+  Future<ChatMessageModel> sendMessage({
     required String chatId,
     required ChatMessageModel message,
+    List<String> recipientUids = const [],
   });
 
   Future<ChatItemModel> createOrGetIndividualChat({
@@ -93,9 +94,10 @@ class FirebaseChatRepository implements ChatRepository {
   }
 
   @override
-  Future<void> sendMessage({
+  Future<ChatMessageModel> sendMessage({
     required String chatId,
     required ChatMessageModel message,
+    List<String> recipientUids = const [],
   }) async {
     try {
       final batch = _firestore.batch();
@@ -107,23 +109,41 @@ class FirebaseChatRepository implements ChatRepository {
       batch.set(msgDocRef, savedMsg.toMap(), SetOptions(merge: true));
 
       final chatDocRef = _chatsRef.doc(chatId);
-      final now = DateTime.now();
+      final now = savedMsg.createdAt ?? DateTime.now();
       final hourStr = now.hour.toString().padLeft(2, '0');
       final minStr = now.minute.toString().padLeft(2, '0');
       final timeStr = '$hourStr:$minStr';
 
+      final unreadUpdates = <String, dynamic>{};
+      final senderUid = savedMsg.senderUid?.trim() ?? '';
+      if (senderUid.isNotEmpty) {
+        unreadUpdates[senderUid] = 0;
+      }
+      for (final rawUid in recipientUids) {
+        final rUid = rawUid.trim();
+        if (rUid.isNotEmpty && rUid != senderUid) {
+          unreadUpdates[rUid] = FieldValue.increment(1);
+        }
+      }
+
       batch.set(
         chatDocRef,
         {
-          'lastMessage': message.text,
+          'lastMessage': savedMsg.text,
           'lastMessageTime': now.toIso8601String(),
+          'lastMessageId': savedMsg.id,
+          if (senderUid.isNotEmpty) 'lastSenderUid': senderUid,
+          if (savedMsg.senderName.trim().isNotEmpty)
+            'lastSenderName': savedMsg.senderName.trim(),
           'time': timeStr,
           'unreadCount': FieldValue.increment(1),
+          if (unreadUpdates.isNotEmpty) 'unreadByUser': unreadUpdates,
         },
         SetOptions(merge: true),
       );
 
       await batch.commit().timeout(_requestTimeout);
+      return savedMsg;
     } on FirebaseException {
       rethrow;
     } on TimeoutException {
@@ -158,7 +178,14 @@ class FirebaseChatRepository implements ChatRepository {
       if (docSnap.exists && docSnap.data() != null) {
         final data = docSnap.data()!;
         final existing = ChatItemModel.fromMap(data, docSnap.id);
+        final mergedParticipants = <String>{
+          ...existing.participantUids,
+          teacherUid,
+          parentUid,
+        }.where((u) => u.trim().isNotEmpty).toList();
+
         final enriched = existing.copyWith(
+          participantUids: mergedParticipants,
           teacherUid: teacherUid,
           teacherName: teacherName,
           teacherBranch: teacherBranch ?? existing.teacherBranch,
@@ -183,8 +210,14 @@ class FirebaseChatRepository implements ChatRepository {
         time: '$hourStr:$minStr',
         category: ChatCategory.teachers,
         unreadCount: 0,
+        unreadByUser: {
+          if (teacherUid.isNotEmpty) teacherUid: 0,
+          if (parentUid.isNotEmpty) parentUid: 0,
+        },
         isOnline: true,
-        participantUids: [teacherUid, parentUid],
+        participantUids: [teacherUid, parentUid]
+            .where((u) => u.trim().isNotEmpty)
+            .toList(),
         studentId: studentId,
         studentName: studentName,
         className: className,
@@ -198,7 +231,6 @@ class FirebaseChatRepository implements ChatRepository {
 
       await docRef.set(newChat.toMap()).timeout(_requestTimeout);
       return newChat;
-      return newChat;
     } on FirebaseException {
       rethrow;
     } on TimeoutException {
@@ -211,10 +243,15 @@ class FirebaseChatRepository implements ChatRepository {
     required String chatId,
     required String userUid,
   }) async {
+    if (chatId.isEmpty || userUid.isEmpty) return;
     try {
-      await _chatsRef.doc(chatId).update({
-        'unreadCount': 0,
-      }).timeout(_requestTimeout);
+      await _chatsRef.doc(chatId).set(
+        {
+          'unreadCount': 0,
+          'unreadByUser': {userUid: 0},
+        },
+        SetOptions(merge: true),
+      ).timeout(_requestTimeout);
     } catch (e) {
       debugPrint('markChatAsRead error: $e');
     }

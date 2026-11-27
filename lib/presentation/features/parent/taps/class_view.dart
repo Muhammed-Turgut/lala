@@ -626,6 +626,25 @@ class _ParentClassViewState extends State<ParentClassView> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => JoinClassDialog.show(context),
+        backgroundColor: AppColors.secondaryColor,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.activeBorderColor, width: 2.5),
+        ),
+        icon: const Icon(Icons.add_rounded, color: Colors.white, size: 22),
+        label: const Text(
+          'Sınıfa Katıl',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            fontFamily: 'Sora',
+            color: Colors.white,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 16.0),

@@ -556,6 +556,7 @@ class _ParentMessageViewState extends State<ParentMessageView> {
     final displayTitle = chat.displayTitleFor(currentUid);
     final displaySubtitle = chat.displaySubtitleFor(currentUid);
     final initials = chat.avatarInitialsFor(currentUid);
+    final unreadCount = chat.unreadCountFor(currentUid);
 
     return GestureDetector(
       onTap: () {
@@ -579,14 +580,14 @@ class _ParentMessageViewState extends State<ParentMessageView> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: chat.unreadCount > 0
+            color: unreadCount > 0
                 ? AppColors.activeBorderColor
                 : AppColors.borderColor,
-            width: chat.unreadCount > 0 ? 3 : 2,
+            width: unreadCount > 0 ? 3 : 2,
           ),
           boxShadow: [
             BoxShadow(
-              color: chat.unreadCount > 0
+              color: unreadCount > 0
                   ? AppColors.activeBorderColor
                   : AppColors.borderColor,
               offset: const Offset(2, 2),
@@ -657,7 +658,7 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           fontFamily: 'Sora',
-                          color: chat.unreadCount > 0
+                          color: unreadCount > 0
                               ? AppColors.secondaryColor
                               : Colors.black54,
                         ),
@@ -684,16 +685,16 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                           style: TextStyle(
                             fontSize: 12,
                             fontFamily: 'Sora',
-                            fontWeight: chat.unreadCount > 0
+                            fontWeight: unreadCount > 0
                                 ? FontWeight.w700
                                 : FontWeight.w400,
-                            color: chat.unreadCount > 0
+                            color: unreadCount > 0
                                 ? Colors.black87
                                 : Colors.black54,
                           ),
                         ),
                       ),
-                      if (chat.unreadCount > 0) ...[
+                      if (unreadCount > 0) ...[
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -705,7 +706,7 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            '${chat.unreadCount}',
+                            '$unreadCount',
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,

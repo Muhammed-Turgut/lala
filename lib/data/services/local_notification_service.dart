@@ -215,9 +215,9 @@ class LocalNotificationService implements LocalNotificationGateway {
       );
 
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        final notification = message.notification;
-        if (notification == null) return;
+        if (message.notification == null && message.data.isEmpty) return;
         final model = _remoteMessageToModel(message);
+        if (model.body.isEmpty && message.notification == null) return;
         showInstantNotification(model);
       });
 

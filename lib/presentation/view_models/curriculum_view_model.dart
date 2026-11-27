@@ -212,15 +212,19 @@ class CurriculumViewModel extends BaseViewModel<CurriculumState> {
       isLoading: true,
     );
 
+    List<CourseAssignmentModel> seededFallback = const [];
     try {
+      final isTeacherViewer =
+          currentTeacherUid != null && currentTeacherUid.isNotEmpty;
       final isOwner = classModel.isClassTeacher(currentTeacherUid);
-      await _assignmentService.ensureClassAssignments(
+      seededFallback = await _assignmentService.ensureClassAssignments(
         classModel: classModel,
         classTeacherUid: isOwner
             ? currentTeacherUid
             : classModel.effectiveClassTeacherUid,
         classTeacherName: isOwner ? currentTeacherName : null,
         classTeacherBranchKey: isOwner ? currentTeacherBranchKey : null,
+        persistIfMissing: isTeacherViewer,
       );
     } catch (e) {
       handleError(e);
@@ -229,7 +233,10 @@ class CurriculumViewModel extends BaseViewModel<CurriculumState> {
     _assignmentsSub = _assignmentService
         .streamAssignments(classModel.id)
         .listen(
-      (assignments) {
+      (streamedAssignments) {
+        final assignments = streamedAssignments.isNotEmpty
+            ? streamedAssignments
+            : seededFallback;
         String? nextKey = state.selectedCourseKey;
         final exists = nextKey != null &&
             assignments.any((a) => a.courseKey == nextKey);
@@ -254,13 +261,18 @@ class CurriculumViewModel extends BaseViewModel<CurriculumState> {
           assignments: assignments,
           selectedCourseKey: nextKey,
           isLoading: false,
+          clearError: true,
+          clearErrorMessage: true,
         );
 
         if (keyChanged && nextKey != null) {
           _listenToSubjectCurriculum(classModel.id, nextKey);
         }
       },
-      onError: handleError,
+      onError: (e) {
+        _assignmentsSub = null;
+        handleError(e);
+      },
     );
 
     _joinRequestsSub = _assignmentService
@@ -269,7 +281,10 @@ class CurriculumViewModel extends BaseViewModel<CurriculumState> {
       (requests) {
         state = state.copyWith(joinRequests: requests);
       },
-      onError: handleError,
+      onError: (e) {
+        _joinRequestsSub = null;
+        handleError(e);
+      },
     );
   }
 
@@ -729,6 +744,12 @@ class CurriculumViewModel extends BaseViewModel<CurriculumState> {
     ClassModel classModel,
   ) async {
     return _assignmentService.ensureClassAssignments(classModel: classModel);
+  }
+
+  void reset() {
+    _cancelAllSubscriptions();
+    _preferredTeacherUid = null;
+    state = const CurriculumState();
   }
 
   void _cancelAllSubscriptions() {

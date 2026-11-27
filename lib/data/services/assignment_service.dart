@@ -67,6 +67,7 @@ class AssignmentService {
     String? classTeacherUid,
     String? classTeacherName,
     String? classTeacherBranchKey,
+    bool persistIfMissing = true,
   }) async {
     final existing = await _assignmentRepo.getAssignments(classModel.id);
     if (existing.isNotEmpty) {
@@ -144,7 +145,13 @@ class AssignmentService {
       );
     }
 
-    await _assignmentRepo.batchSaveAssignments(classModel.id, generated);
+    if (persistIfMissing) {
+      try {
+        await _assignmentRepo.batchSaveAssignments(classModel.id, generated);
+      } catch (_) {
+        // Eşzamanlı kurulum veya salt-okunur görüntüleyici durumunda bellekteki listeyle devam et
+      }
+    }
     return generated;
   }
 
