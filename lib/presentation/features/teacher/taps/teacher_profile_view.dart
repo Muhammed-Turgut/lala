@@ -10,6 +10,7 @@ import 'package:lala/core/models/teacher_model.dart';
 import 'package:lala/data/services/parent_auth_service.dart';
 import 'package:lala/data/services/teacher_auth_service.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/notification_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
@@ -27,10 +28,6 @@ class TeacherProfileView extends StatefulWidget {
 }
 
 class _TeacherProfileViewState extends State<TeacherProfileView> {
-  bool _quietHoursEnabled = true;
-  bool _lessonReminderEnabled = true;
-  bool _smartBagAlertEnabled = true;
-
   String _localConsultationDays = 'Salı & Perşembe';
   String _localConsultationHours = '14:30 - 15:30';
 
@@ -912,11 +909,16 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
                 subtitle:
                     'Mesai saatleri dışında veli ve sınıf grup mesajlarını sessize al',
                 iconAsset: AppAssets.nightIcon,
-                value: _quietHoursEnabled,
+                value: context
+                    .watch<TeacherProfileViewModel>()
+                    .state
+                    .preferences
+                    .quietHoursEnabled,
                 onChanged: (val) {
-                  setState(() {
-                    _quietHoursEnabled = val;
-                  });
+                  final vm = context.read<TeacherProfileViewModel>();
+                  vm.updatePreferences(
+                    vm.state.preferences.copyWith(quietHoursEnabled: val),
+                  );
                 },
               ),
               const Divider(height: 20),
@@ -925,11 +927,16 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
                 subtitle:
                     'Ders başlangıcından 10 dakika önce yoklama hazırlık uyarısı gönder',
                 iconAsset: AppAssets.reminderBellIcon,
-                value: _lessonReminderEnabled,
+                value: context
+                    .watch<TeacherProfileViewModel>()
+                    .state
+                    .preferences
+                    .lessonReminderEnabled,
                 onChanged: (val) {
-                  setState(() {
-                    _lessonReminderEnabled = val;
-                  });
+                  final vm = context.read<TeacherProfileViewModel>();
+                  vm.updatePreferences(
+                    vm.state.preferences.copyWith(lessonReminderEnabled: val),
+                  );
                 },
               ),
               const Divider(height: 20),
@@ -938,11 +945,16 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
                 subtitle:
                     'Ertesi günün ders programına göre velilere akıllı çanta bildirimi gönderilmesini sağla',
                 iconAsset: AppAssets.schoolBagIcon,
-                value: _smartBagAlertEnabled,
+                value: context
+                    .watch<TeacherProfileViewModel>()
+                    .state
+                    .preferences
+                    .smartBagAlertEnabled,
                 onChanged: (val) {
-                  setState(() {
-                    _smartBagAlertEnabled = val;
-                  });
+                  final vm = context.read<TeacherProfileViewModel>();
+                  vm.updatePreferences(
+                    vm.state.preferences.copyWith(smartBagAlertEnabled: val),
+                  );
                 },
               ),
             ],
@@ -1122,6 +1134,10 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
           vertical: 10,
           onPressButton: () async {
             try {
+              await context.read<NotificationViewModel>().unbindAndCleanup();
+              if (context.mounted) {
+                context.read<TeacherProfileViewModel>().reset();
+              }
               await FirebaseAuth.instance.signOut();
               if (context.mounted) {
                 context.go('/chose_account_type_view');

@@ -273,7 +273,9 @@ class _TeacherEditProfileViewState extends State<TeacherEditProfileView> {
       }
     }
 
-    final currentTeacher = context.read<TeacherProfileViewModel>().state.teacher;
+    if (!mounted) return;
+    final teacherVm = context.read<TeacherProfileViewModel>();
+    final currentTeacher = teacherVm.state.teacher;
     final branchLabel = MebCurriculumData.branchLabelForKey(_selectedBranchKey);
     final updatedTeacher = (currentTeacher ??
             TeacherModel(
@@ -295,9 +297,7 @@ class _TeacherEditProfileViewState extends State<TeacherEditProfileView> {
       consultationHours: _consultationHoursController.text.trim(),
     );
 
-    final success = await context
-        .read<TeacherProfileViewModel>()
-        .updateProfile(updatedTeacher);
+    final success = await teacherVm.updateProfile(updatedTeacher);
 
     if (!mounted) return;
 

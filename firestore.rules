@@ -45,6 +45,11 @@ service cloud.firestore {
       match /settings/{settingId} {
         allow read, write: if isSignedIn() && request.auth.uid == parentUid;
       }
+
+      match /notifications/{notificationId} {
+        allow create: if isSignedIn();
+        allow read, update, delete: if isSignedIn() && request.auth.uid == parentUid;
+      }
     }
 
     match /teachers/{teacherUid} {
@@ -59,6 +64,15 @@ service cloud.firestore {
 
       match /schedule/{scheduleId} {
         allow read, write: if isSignedIn() && request.auth.uid == teacherUid;
+      }
+
+      match /settings/{settingId} {
+        allow read, write: if isSignedIn() && request.auth.uid == teacherUid;
+      }
+
+      match /notifications/{notificationId} {
+        allow create: if isSignedIn();
+        allow read, update, delete: if isSignedIn() && request.auth.uid == teacherUid;
       }
     }
 

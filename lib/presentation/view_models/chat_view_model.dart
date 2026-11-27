@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:lala/core/errors/app_error.dart';
+import 'package:lala/core/models/app_notification_model.dart';
 import 'package:lala/core/models/chat_item_model.dart';
 import 'package:lala/core/models/chat_message_model.dart';
 import 'package:lala/data/services/chat_service.dart';
+import 'package:lala/data/services/notification_service.dart';
 import 'package:lala/presentation/view_models/base_state.dart';
 
 class ChatState extends BaseState {
@@ -39,9 +41,13 @@ class ChatState extends BaseState {
 }
 
 class ChatViewModel extends BaseViewModel<ChatState> {
-  ChatViewModel(this._service) : super(const ChatState());
+  ChatViewModel(
+    this._service, {
+    this._notificationService,
+  }) : super(const ChatState());
 
   final ChatService _service;
+  final NotificationService? _notificationService;
   StreamSubscription<List<ChatItemModel>>? _chatsSub;
   String? _activeUserUid;
 
@@ -55,10 +61,15 @@ class ChatViewModel extends BaseViewModel<ChatState> {
 
     _chatsSub = _service.streamUserChats(userUid).listen(
       (chats) {
-        state = state.copyWith(chats: chats, isLoading: false);
+        state = state.copyWith(
+          chats: chats,
+          isLoading: false,
+          clearError: true,
+          clearErrorMessage: true,
+        );
       },
       onError: (e) {
-        handleError(e);
+        state = state.copyWith(isLoading: false);
       },
     );
   }
@@ -79,17 +90,19 @@ class ChatViewModel extends BaseViewModel<ChatState> {
     required String senderName,
     required String text,
     required bool isTeacher,
+    ChatItemModel? chatItem,
   }) async {
     final now = DateTime.now();
     final hourStr = now.hour.toString().padLeft(2, '0');
     final minStr = now.minute.toString().padLeft(2, '0');
     final timeStr = '$hourStr:$minStr';
+    final trimmedText = text.trim();
 
     final message = ChatMessageModel(
       id: '',
       chatId: chatId,
       senderName: senderName,
-      text: text.trim(),
+      text: trimmedText,
       time: timeStr,
       isMe: true,
       senderUid: senderId,
@@ -98,6 +111,50 @@ class ChatViewModel extends BaseViewModel<ChatState> {
 
     final result = await executeWithErrorHandling<bool>(() async {
       await _service.sendMessage(chatId: chatId, message: message);
+
+      if (_notificationService != null) {
+        ChatItemModel? resolvedChat = chatItem;
+        if (resolvedChat == null) {
+          for (final c in state.chats) {
+            if (c.id == chatId) {
+              resolvedChat = c;
+              break;
+            }
+          }
+        }
+        final participants = resolvedChat?.participantUids ?? const <String>[];
+        final recipientRole = isTeacher
+            ? NotificationRecipientRole.parent
+            : NotificationRecipientRole.teacher;
+        final title = isTeacher
+            ? '$senderName (Öğretmen Mesajı)'
+            : '$senderName (Veli Mesajı)';
+
+        final outgoing = participants
+            .where((uid) => uid.trim().isNotEmpty && uid != senderId)
+            .map(
+              (recipientUid) => AppNotificationModel(
+                id: '',
+                recipientUid: recipientUid,
+                recipientRole: recipientRole,
+                type: AppNotificationType.chatMessage,
+                title: title,
+                body: trimmedText,
+                className: resolvedChat?.className,
+                studentId: resolvedChat?.studentId,
+                studentName: resolvedChat?.studentName,
+                targetEntityId: chatId,
+                senderUid: senderId,
+                senderName: senderName,
+                createdAt: now,
+              ),
+            )
+            .toList();
+
+        if (outgoing.isNotEmpty) {
+          await _notificationService.sendNotificationsBatch(outgoing);
+        }
+      }
       return true;
     });
     return result ?? false;

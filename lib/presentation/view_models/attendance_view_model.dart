@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:lala/core/errors/app_error.dart';
 import 'package:lala/core/models/attendance_model.dart';
 import 'package:lala/data/services/attendance_service.dart';
+import 'package:lala/data/services/notification_service.dart';
 import 'package:lala/presentation/view_models/base_state.dart';
 
 class AttendanceState extends BaseState {
@@ -45,9 +46,13 @@ class AttendanceState extends BaseState {
 }
 
 class AttendanceViewModel extends BaseViewModel<AttendanceState> {
-  AttendanceViewModel(this._service) : super(const AttendanceState());
+  AttendanceViewModel(
+    this._service, {
+    this._notificationService,
+  }) : super(const AttendanceState());
 
   final AttendanceService _service;
+  final NotificationService? _notificationService;
   StreamSubscription<List<AttendanceRecordModel>>? _recordsSub;
   StreamSubscription<AttendanceRecordModel?>? _studentTodaySub;
   String? _activeStudentTodayKey;
@@ -63,12 +68,22 @@ class AttendanceViewModel extends BaseViewModel<AttendanceState> {
     required String classId,
     required String date,
     required List<AttendanceRecordModel> records,
+    String? className,
+    String? teacherName,
   }) async {
     final result = await executeWithErrorHandling<bool>(() async {
       await _service.saveAttendance(
         classId: classId,
         date: date,
         records: records,
+      );
+      final senderUid = records.isNotEmpty ? records.first.teacherUid : null;
+      await _notificationService?.sendAttendanceAlertsToParents(
+        classId: classId,
+        className: className,
+        records: records,
+        senderUid: senderUid,
+        senderName: teacherName,
       );
       return true;
     });

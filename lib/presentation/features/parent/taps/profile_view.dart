@@ -9,6 +9,7 @@ import 'package:lala/core/models/student_model.dart';
 import 'package:lala/data/services/parent_auth_service.dart';
 import 'package:lala/data/services/profile_service.dart';
 import 'package:lala/data/services/teacher_auth_service.dart';
+import 'package:lala/presentation/view_models/notification_view_model.dart';
 import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
@@ -231,10 +232,12 @@ class _ParentProfileViewState extends State<ParentProfileView> {
         final teacherAuthService = context.read<TeacherAuthService>();
         final profileService = context.read<ProfileService>();
         final parentVm = context.read<ParentProfileViewModel>();
+        final notificationVm = context.read<NotificationViewModel>();
         final currentUser = FirebaseAuth.instance.currentUser;
         if (currentUser != null) {
           final parentDoc =
               await profileService.getParentProfile(currentUser.uid);
+          await notificationVm.unbindAndCleanup();
           parentVm.reset();
           if (parentDoc != null) {
             await parentAuthService.deleteAccount();
@@ -925,7 +928,10 @@ class _ParentProfileViewState extends State<ParentProfileView> {
           vertical: 10,
           onPressButton: () async {
             try {
-              context.read<ParentProfileViewModel>().reset();
+              await context.read<NotificationViewModel>().unbindAndCleanup();
+              if (context.mounted) {
+                context.read<ParentProfileViewModel>().reset();
+              }
               await FirebaseAuth.instance.signOut();
               if (context.mounted) {
                 context.go('/chose_account_type_view');

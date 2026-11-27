@@ -127,11 +127,9 @@ class ParentProfileState extends BaseState {
 
 class ParentProfileViewModel extends BaseViewModel<ParentProfileState> {
   ParentProfileViewModel({
-    required ProfileService profileService,
-    required ClassService classService,
-  })  : _profileService = profileService,
-        _classService = classService,
-        super(const ParentProfileState());
+    required this._profileService,
+    required this._classService,
+  }) : super(const ParentProfileState());
 
   final ProfileService _profileService;
   final ClassService _classService;

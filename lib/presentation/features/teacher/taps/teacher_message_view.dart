@@ -11,6 +11,7 @@ import 'package:lala/presentation/features/parent/taps/chat_detail_view.dart';
 import 'package:lala/presentation/view_models/chat_view_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
+import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
 import 'package:provider/provider.dart';
@@ -268,14 +269,26 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
                                       className: contact.className,
                                     );
 
-                                if (chat != null && context.mounted) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          ChatDetailView(chatItem: chat),
-                                    ),
-                                  );
+                                if (context.mounted) {
+                                  if (chat != null) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            ChatDetailView(chatItem: chat),
+                                      ),
+                                    );
+                                  } else {
+                                    final errorMsg = context
+                                        .read<ChatViewModel>()
+                                        .state
+                                        .localizedErrorMessage;
+                                    CommonMessageBar.showError(
+                                      context,
+                                      errorMsg ??
+                                          'Sohbet başlatılırken bir sorun oluştu.',
+                                    );
+                                  }
                                 }
                               },
                               child: const Text(

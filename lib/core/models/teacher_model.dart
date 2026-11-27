@@ -16,6 +16,7 @@ class TeacherModel {
     this.consultationDays,
     this.consultationHours,
     this.classIds = const [],
+    this.fcmTokens = const [],
   });
 
   final String uid;
@@ -24,18 +25,18 @@ class TeacherModel {
   final String email;
   final String? phoneNumber;
   final String? schoolName;
-  final String? subject; // Görünen branş adı (örn: Matematik, Sınıf Öğretmenliği)
-  final String? branchKey; // Katalog anahtarı (örn: matematik, sinif_ogretmenligi)
-  final String? title; // Ünvan (örn: Sınıf Öğretmeni, Uzman Öğretmen)
+  final String? subject;
+  final String? branchKey;
+  final String? title;
   final String? photoUrl;
-  final String? consultationDays; // Görüşme günleri (örn: Salı & Perşembe)
-  final String? consultationHours; // Görüşme saatleri (örn: 14:30 - 15:30)
-  final List<String> classIds; // Atanmış sınıflar
+  final String? consultationDays;
+  final String? consultationHours;
+  final List<String> classIds;
+  final List<String> fcmTokens;
   final DateTime createdAt;
 
   String get fullName => '$firstName $lastName'.trim();
 
-  /// Katalogdaki sabit branş anahtarını (veya mevcut serbest metinden türetilen anahtarı) döndürür.
   String get effectiveBranchKey {
     if (branchKey != null && branchKey!.isNotEmpty) {
       return branchKey!;
@@ -58,6 +59,7 @@ class TeacherModel {
     String? consultationDays,
     String? consultationHours,
     List<String>? classIds,
+    List<String>? fcmTokens,
   }) {
     return TeacherModel(
       uid: uid ?? this.uid,
@@ -74,6 +76,7 @@ class TeacherModel {
       consultationDays: consultationDays ?? this.consultationDays,
       consultationHours: consultationHours ?? this.consultationHours,
       classIds: classIds ?? this.classIds,
+      fcmTokens: fcmTokens ?? this.fcmTokens,
     );
   }
 
@@ -92,6 +95,7 @@ class TeacherModel {
       'consultationDays': consultationDays,
       'consultationHours': consultationHours,
       'classIds': classIds,
+      'fcmTokens': fcmTokens,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -111,13 +115,8 @@ class TeacherModel {
       consultationDays: map['consultationDays'] as String?,
       consultationHours: map['consultationHours'] as String?,
       classIds: List<String>.from(map['classIds'] as List? ?? const []),
-      createdAt: map['createdAt'] != null
-          ? (map['createdAt'] is String
-              ? DateTime.tryParse(map['createdAt'] as String) ?? DateTime.now()
-              : (map['createdAt']?.runtimeType.toString() == 'Timestamp'
-                  ? (map['createdAt'] as dynamic).toDate()
-                  : DateTime.now()))
-          : DateTime.now(),
+      fcmTokens: List<String>.from(map['fcmTokens'] as List? ?? const []),
+      createdAt: DateTime.parse(map['createdAt'] as String),
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:lala/core/models/parent_model.dart';
 import 'package:lala/core/models/parent_preference_model.dart';
 import 'package:lala/core/models/student_model.dart';
 import 'package:lala/core/models/teacher_model.dart';
+import 'package:lala/core/models/teacher_preference_model.dart';
 import 'package:lala/data/repositories/class_repository.dart';
 import 'package:lala/data/repositories/profile_repository.dart';
 import 'package:lala/data/services/class_service.dart';
@@ -65,6 +66,18 @@ class FakeProfileRepository implements ProfileRepository {
   ) async {
     preferences = updated;
   }
+
+  @override
+  Future<TeacherPreferenceModel> getTeacherPreferences(
+    String teacherUid,
+  ) async =>
+      const TeacherPreferenceModel();
+
+  @override
+  Future<void> saveTeacherPreferences(
+    String teacherUid,
+    TeacherPreferenceModel updated,
+  ) async {}
 
   @override
   Future<List<StudentModel>> getStudentsForParent(

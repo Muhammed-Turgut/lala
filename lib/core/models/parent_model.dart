@@ -9,6 +9,7 @@ class ParentModel {
     this.photoUrl,
     this.childUids = const [],
     this.childClassMap = const {},
+    this.fcmTokens = const [],
   });
 
   final String uid;
@@ -18,9 +19,8 @@ class ParentModel {
   final String? phoneNumber;
   final String? photoUrl;
   final List<String> childUids;
-
-  /// studentUid -> classId eşlemesi (sınıf alt koleksiyonundan doğrudan öğrenci çözümlemek için)
   final Map<String, String> childClassMap;
+  final List<String> fcmTokens;
   final DateTime createdAt;
 
   String get fullName => '$firstName $lastName'.trim();
@@ -35,6 +35,7 @@ class ParentModel {
     String? photoUrl,
     List<String>? childUids,
     Map<String, String>? childClassMap,
+    List<String>? fcmTokens,
   }) {
     return ParentModel(
       uid: uid ?? this.uid,
@@ -46,6 +47,7 @@ class ParentModel {
       photoUrl: photoUrl ?? this.photoUrl,
       childUids: childUids ?? this.childUids,
       childClassMap: childClassMap ?? this.childClassMap,
+      fcmTokens: fcmTokens ?? this.fcmTokens,
     );
   }
 
@@ -59,6 +61,7 @@ class ParentModel {
       'photoUrl': photoUrl,
       'childUids': childUids,
       'childClassMap': childClassMap,
+      'fcmTokens': fcmTokens,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -80,12 +83,9 @@ class ParentModel {
       photoUrl: map['photoUrl'] as String?,
       childUids: List<String>.from(map['childUids'] as List? ?? const []),
       childClassMap: parsedClassMap,
+      fcmTokens: List<String>.from(map['fcmTokens'] as List? ?? const []),
       createdAt: map['createdAt'] != null
-          ? (map['createdAt'] is String
-              ? DateTime.tryParse(map['createdAt'] as String) ?? DateTime.now()
-              : (map['createdAt']?.runtimeType.toString() == 'Timestamp'
-                  ? (map['createdAt'] as dynamic).toDate()
-                  : DateTime.now()))
+          ? DateTime.parse(map['createdAt'] as String)
           : DateTime.now(),
     );
   }

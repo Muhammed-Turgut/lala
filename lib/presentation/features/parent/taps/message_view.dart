@@ -342,7 +342,17 @@ class _ParentMessageViewState extends State<ParentMessageView> {
           className: classLabel,
         );
 
-    if (!mounted || chat == null) return;
+    if (!mounted) return;
+    if (chat == null) {
+      final errorMsg =
+          context.read<ChatViewModel>().state.localizedErrorMessage;
+      CommonMessageBar.showError(
+        context,
+        errorMsg ?? 'Sohbet başlatılırken bir sorun oluştu. Lütfen tekrar deneyin.',
+      );
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ChatDetailView(chatItem: chat),

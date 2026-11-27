@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'package:lala/core/errors/app_error.dart';
+import 'package:lala/core/models/app_notification_model.dart';
 import 'package:lala/core/models/class_feed_model.dart';
 import 'package:lala/core/models/class_gallery_item_model.dart';
 import 'package:lala/core/models/class_homework_model.dart';
 import 'package:lala/core/models/class_model.dart';
 import 'package:lala/core/models/student_model.dart';
 import 'package:lala/data/services/class_service.dart';
+import 'package:lala/data/services/notification_service.dart';
 import 'package:lala/presentation/view_models/base_state.dart';
 
 class ClassState extends BaseState {
@@ -59,9 +61,13 @@ class ClassState extends BaseState {
 }
 
 class ClassViewModel extends BaseViewModel<ClassState> {
-  ClassViewModel(this._service) : super(const ClassState());
+  ClassViewModel(
+    this._service, {
+    this._notificationService,
+  }) : super(const ClassState());
 
   final ClassService _service;
+  final NotificationService? _notificationService;
   StreamSubscription<List<ClassHomeworkModel>>? _homeworksSub;
   StreamSubscription<List<ClassFeedModel>>? _feedsSub;
   StreamSubscription<List<ClassGalleryItemModel>>? _gallerySub;
@@ -149,6 +155,13 @@ class ClassViewModel extends BaseViewModel<ClassState> {
         dueDate: dueDate,
         teacherUid: teacherUid,
       );
+      await _notificationService?.sendToClassParents(
+        classId: classId,
+        type: AppNotificationType.homeworkAssigned,
+        title: 'Yeni $courseName Ödevi',
+        body: '$description · Son Teslim: $dueDate',
+        senderUid: teacherUid,
+      );
       return true;
     });
     return result ?? false;
@@ -197,6 +210,7 @@ class ClassViewModel extends BaseViewModel<ClassState> {
     required String homeworkId,
     required String studentUid,
     required bool isCompleted,
+    String? studentName,
   }) async {
     final result = await executeWithErrorHandling<bool>(() async {
       await _service.toggleStudentHomeworkCompletion(
@@ -205,6 +219,37 @@ class ClassViewModel extends BaseViewModel<ClassState> {
         studentUid: studentUid,
         isCompleted: isCompleted,
       );
+
+      if (isCompleted && _notificationService != null) {
+        ClassHomeworkModel? targetHw;
+        for (final hw in state.homeworks) {
+          if (hw.id == homeworkId) {
+            targetHw = hw;
+            break;
+          }
+        }
+        final teacherUid = targetHw?.teacherUid;
+        if (targetHw != null && teacherUid != null && teacherUid.isNotEmpty) {
+          final cleanStudent = (studentName != null && studentName.isNotEmpty)
+              ? studentName
+              : 'Öğrenci';
+          await _notificationService.sendNotification(
+            AppNotificationModel(
+              id: '',
+              recipientUid: teacherUid,
+              recipientRole: NotificationRecipientRole.teacher,
+              type: AppNotificationType.homeworkCompleted,
+              title: '$cleanStudent Ödevini Tamamladı',
+              body: '${targetHw.courseName}: ${targetHw.description}',
+              classId: classId,
+              studentId: studentUid,
+              studentName: cleanStudent,
+              targetEntityId: homeworkId,
+              createdAt: DateTime.now(),
+            ),
+          );
+        }
+      }
       return true;
     });
     return result ?? false;
@@ -228,6 +273,14 @@ class ClassViewModel extends BaseViewModel<ClassState> {
         teacherBranch: teacherBranch,
         attachmentImage: attachmentImage,
         teacherUid: teacherUid,
+      );
+      await _notificationService?.sendToClassParents(
+        classId: classId,
+        type: AppNotificationType.announcement,
+        title: 'Yeni Duyuru: ${title.trim()}',
+        body: content.trim(),
+        senderUid: teacherUid,
+        senderName: teacherName,
       );
       return true;
     });

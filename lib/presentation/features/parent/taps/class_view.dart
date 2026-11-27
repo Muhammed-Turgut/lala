@@ -219,9 +219,11 @@ class _ParentClassViewState extends State<ParentClassView> {
 
     if (!mounted) return;
     if (chat == null) {
+      final errorMsg =
+          context.read<ChatViewModel>().state.localizedErrorMessage;
       CommonMessageBar.showError(
         context,
-        'Sohbet başlatılırken bir hata oluştu.',
+        errorMsg ?? 'Sohbet başlatılırken bir sorun oluştu.',
       );
       return;
     }
@@ -356,6 +358,7 @@ class _ParentClassViewState extends State<ParentClassView> {
                                           homeworkId: hw.id,
                                           studentUid: student.uid,
                                           isCompleted: val,
+                                          studentName: student.fullName,
                                         );
                                       },
                                     ),

@@ -3,6 +3,7 @@ import 'package:lala/core/models/parent_model.dart';
 import 'package:lala/core/models/parent_preference_model.dart';
 import 'package:lala/core/models/student_model.dart';
 import 'package:lala/core/models/teacher_model.dart';
+import 'package:lala/core/models/teacher_preference_model.dart';
 import 'package:lala/data/repositories/profile_repository.dart';
 
 class ProfileService {
@@ -53,6 +54,17 @@ class ProfileService {
     ParentPreferenceModel preferences,
   ) {
     return _repository.saveParentPreferences(parentUid, preferences);
+  }
+
+  Future<TeacherPreferenceModel> getTeacherPreferences(String teacherUid) {
+    return _repository.getTeacherPreferences(teacherUid);
+  }
+
+  Future<void> saveTeacherPreferences(
+    String teacherUid,
+    TeacherPreferenceModel preferences,
+  ) {
+    return _repository.saveTeacherPreferences(teacherUid, preferences);
   }
 
   Future<List<StudentModel>> getStudentsForParent(List<String> childUids) {

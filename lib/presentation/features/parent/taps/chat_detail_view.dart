@@ -104,6 +104,7 @@ class _ChatDetailViewState extends State<ChatDetailView> {
           senderName: sender.senderName,
           text: text,
           isTeacher: sender.isTeacher,
+          chatItem: widget.chatItem,
         );
 
     if (!mounted) return;

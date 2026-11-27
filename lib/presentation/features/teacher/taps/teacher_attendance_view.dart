@@ -27,6 +27,7 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
   String? _selectedClassId;
   String? _selectedCourseName;
   final Map<String, AttendanceStatus> _attendanceStatusMap = {};
+  String _lastSyncedClassKey = '';
 
   @override
   void initState() {
@@ -38,6 +39,19 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
         context.read<ClassViewModel>().loadTeacherClasses(user.uid);
       }
     });
+  }
+
+  void _syncSavedRecords(List<model.AttendanceRecordModel> records) {
+    for (final r in records) {
+      if (!_attendanceStatusMap.containsKey(r.studentId)) {
+        final uiStatus = r.status == model.AttendanceStatus.absent
+            ? AttendanceStatus.absent
+            : (r.status == model.AttendanceStatus.excused
+                ? AttendanceStatus.excused
+                : AttendanceStatus.present);
+        _attendanceStatusMap[r.studentId] = uiStatus;
+      }
+    }
   }
 
   void _markAllPresent(List<StudentModel> students) {
@@ -96,10 +110,15 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
     final absentCount =
         records.where((r) => r.status == model.AttendanceStatus.absent).length;
 
+    final teacherName =
+        context.read<TeacherProfileViewModel>().state.displayName;
+
     await context.read<AttendanceViewModel>().saveAttendance(
           classId: selectedClass.id,
           date: todayStr,
           records: records,
+          className: selectedClass.name,
+          teacherName: teacherName.isNotEmpty ? teacherName : null,
         );
 
     if (!mounted) return;
@@ -113,6 +132,7 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
   @override
   Widget build(BuildContext context) {
     final classVm = context.watch<ClassViewModel>();
+    final attendanceVm = context.watch<AttendanceViewModel>();
     final classes = classVm.state.classes;
 
     if (_selectedClassId == null && classes.isNotEmpty) {
@@ -123,6 +143,22 @@ class _TeacherAttendanceViewState extends State<TeacherAttendanceView> {
           (c) => c?.id == _selectedClassId,
           orElse: () => classes.isNotEmpty ? classes.first : null,
         );
+
+    final todayStr = DateTime.now().toIso8601String().split('T').first;
+    if (selectedClass != null) {
+      final syncKey = '${selectedClass.id}|$todayStr';
+      if (_lastSyncedClassKey != syncKey) {
+        _lastSyncedClassKey = syncKey;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          context.read<AttendanceViewModel>().listenToAttendanceForDate(
+                classId: selectedClass.id,
+                date: todayStr,
+              );
+        });
+      }
+      _syncSavedRecords(attendanceVm.state.records);
+    }
 
     final List<String> activeCourses = selectedClass != null && selectedClass.courses.isNotEmpty
         ? selectedClass.courses

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:lala/core/errors/app_error.dart';
+import 'package:lala/core/models/app_notification_model.dart';
 import 'package:lala/core/models/class_join_request_model.dart';
 import 'package:lala/core/models/class_model.dart';
 import 'package:lala/core/models/course_assignment_model.dart';
@@ -7,6 +8,7 @@ import 'package:lala/core/models/curriculum_progress_model.dart';
 import 'package:lala/core/models/curriculum_unit_model.dart';
 import 'package:lala/data/services/assignment_service.dart';
 import 'package:lala/data/services/curriculum_service.dart';
+import 'package:lala/data/services/notification_service.dart';
 import 'package:lala/presentation/view_models/base_state.dart';
 
 class CurriculumNodeItem {
@@ -145,14 +147,14 @@ class CurriculumState extends BaseState {
 
 class CurriculumViewModel extends BaseViewModel<CurriculumState> {
   CurriculumViewModel({
-    required AssignmentService assignmentService,
-    required CurriculumService curriculumService,
-  })  : _assignmentService = assignmentService,
-        _curriculumService = curriculumService,
-        super(const CurriculumState());
+    required this._assignmentService,
+    required this._curriculumService,
+    this._notificationService,
+  }) : super(const CurriculumState());
 
   final AssignmentService _assignmentService;
   final CurriculumService _curriculumService;
+  final NotificationService? _notificationService;
 
   StreamSubscription<List<CourseAssignmentModel>>? _assignmentsSub;
   StreamSubscription<List<ClassJoinRequestModel>>? _joinRequestsSub;
@@ -428,6 +430,28 @@ class CurriculumViewModel extends BaseViewModel<CurriculumState> {
         updatedByName: actorName,
         stars: stars,
       );
+
+      CurriculumUnitModel? completedUnit;
+      for (final u in state.units) {
+        if (u.id == unitId) {
+          completedUnit = u;
+          break;
+        }
+      }
+      final courseLabel =
+          state.selectedAssignment?.displayName ?? courseKey;
+      final unitLabel = completedUnit?.title ?? 'Ünite';
+      await _notificationService?.sendToClassParents(
+        classId: cls.id,
+        className: cls.name,
+        type: AppNotificationType.curriculumCompleted,
+        title: '$courseLabel · Kazanım Tamamlandı',
+        body: '"$unitLabel" ünitesi sınıfta tamamlandı!',
+        targetEntityId: courseKey,
+        senderUid: actorUid,
+        senderName: actorName,
+      );
+
       state = state.copyWith(isSaving: false);
       return true;
     } catch (e) {
@@ -624,6 +648,30 @@ class CurriculumViewModel extends BaseViewModel<CurriculumState> {
         courseKey: courseKey,
         courseDisplayName: courseDisplayName,
       );
+
+      final classTeacherUid = targetClass.effectiveClassTeacherUid;
+      if (classTeacherUid != null &&
+          classTeacherUid.isNotEmpty &&
+          classTeacherUid != teacherUid) {
+        await _notificationService?.sendNotification(
+          AppNotificationModel(
+            id: '',
+            recipientUid: classTeacherUid,
+            recipientRole: NotificationRecipientRole.teacher,
+            type: AppNotificationType.teacherJoinRequest,
+            title: 'Branş Öğretmeni Katılım Başvurusu',
+            body:
+                '$teacherName, ${targetClass.name} sınıfında $courseDisplayName dersi için başvurdu.',
+            classId: targetClass.id,
+            className: targetClass.name,
+            targetEntityId: courseKey,
+            senderUid: teacherUid,
+            senderName: teacherName,
+            createdAt: DateTime.now(),
+          ),
+        );
+      }
+
       state = state.copyWith(isSaving: false);
       return true;
     } catch (e) {
@@ -646,6 +694,28 @@ class CurriculumViewModel extends BaseViewModel<CurriculumState> {
         decision: decision,
         resolvedByUid: actorUid,
       );
+
+      if (decision == JoinRequestStatus.approved &&
+          request.teacherUid.isNotEmpty &&
+          request.teacherUid != actorUid) {
+        await _notificationService?.sendNotification(
+          AppNotificationModel(
+            id: '',
+            recipientUid: request.teacherUid,
+            recipientRole: NotificationRecipientRole.teacher,
+            type: AppNotificationType.teacherJoinApproved,
+            title: 'Sınıf Katılım Başvurunuz Onaylandı',
+            body:
+                '${request.className} sınıfında ${request.courseDisplayName} dersine atandınız.',
+            classId: request.classId,
+            className: request.className,
+            targetEntityId: request.courseKey,
+            senderUid: actorUid,
+            createdAt: DateTime.now(),
+          ),
+        );
+      }
+
       state = state.copyWith(isSaving: false);
       return true;
     } catch (e) {

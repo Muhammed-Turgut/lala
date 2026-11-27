@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:lala/core/errors/app_error.dart';
 import 'package:lala/core/errors/app_exception.dart';
 import 'package:lala/core/models/parent_model.dart';
 import 'package:lala/core/models/parent_preference_model.dart';
 import 'package:lala/core/models/student_model.dart';
 import 'package:lala/core/models/teacher_model.dart';
+import 'package:lala/core/models/teacher_preference_model.dart';
 
 abstract interface class ProfileRepository {
   Future<ParentModel?> getParentProfile(String uid);
@@ -28,6 +30,12 @@ abstract interface class ProfileRepository {
     ParentPreferenceModel preferences,
   );
 
+  Future<TeacherPreferenceModel> getTeacherPreferences(String teacherUid);
+  Future<void> saveTeacherPreferences(
+    String teacherUid,
+    TeacherPreferenceModel preferences,
+  );
+
   Future<List<StudentModel>> getStudentsForParent(List<String> childUids);
   Future<List<StudentModel>> resolveChildrenForParent(ParentModel parent);
   Future<List<StudentModel>> getStudentsByClass(String classId);
@@ -40,9 +48,8 @@ class FirebaseProfileRepository implements ProfileRepository {
 
   FirebaseProfileRepository({
     FirebaseFirestore? firestore,
-    FirebaseStorage? storage,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _storage = storage;
+    this._storage,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseFirestore _firestore;
   final FirebaseStorage? _storage;
@@ -67,10 +74,14 @@ class FirebaseProfileRepository implements ProfileRepository {
       final doc = await _parentsRef.doc(uid).get().timeout(_requestTimeout);
       if (!doc.exists || doc.data() == null) return null;
       return ParentModel.fromMap(doc.data()!);
-    } on FirebaseException {
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        debugPrint('getParentProfile permission-denied for $uid: returning null fallback');
+        return null;
+      }
       rethrow;
     } on TimeoutException {
-      throw const AppException(AppError.requestTimeout);
+      return null;
     }
   }
 
@@ -124,10 +135,14 @@ class FirebaseProfileRepository implements ProfileRepository {
       final doc = await _teachersRef.doc(uid).get().timeout(_requestTimeout);
       if (!doc.exists || doc.data() == null) return null;
       return TeacherModel.fromMap(doc.data()!);
-    } on FirebaseException {
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        debugPrint('getTeacherProfile permission-denied for $uid: returning null fallback');
+        return null;
+      }
       rethrow;
     } on TimeoutException {
-      throw const AppException(AppError.requestTimeout);
+      return null;
     }
   }
 
@@ -181,6 +196,47 @@ class FirebaseProfileRepository implements ProfileRepository {
     try {
       await _parentsRef
           .doc(parentUid)
+          .collection('settings')
+          .doc('preferences')
+          .set(preferences.toMap(), SetOptions(merge: true))
+          .timeout(_requestTimeout);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<TeacherPreferenceModel> getTeacherPreferences(
+    String teacherUid,
+  ) async {
+    try {
+      final doc = await _teachersRef
+          .doc(teacherUid)
+          .collection('settings')
+          .doc('preferences')
+          .get()
+          .timeout(_requestTimeout);
+      if (!doc.exists || doc.data() == null) {
+        return const TeacherPreferenceModel();
+      }
+      return TeacherPreferenceModel.fromMap(doc.data()!);
+    } on FirebaseException {
+      rethrow;
+    } on TimeoutException {
+      throw const AppException(AppError.requestTimeout);
+    }
+  }
+
+  @override
+  Future<void> saveTeacherPreferences(
+    String teacherUid,
+    TeacherPreferenceModel preferences,
+  ) async {
+    try {
+      await _teachersRef
+          .doc(teacherUid)
           .collection('settings')
           .doc('preferences')
           .set(preferences.toMap(), SetOptions(merge: true))

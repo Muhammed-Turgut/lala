@@ -146,45 +146,36 @@ class FirebaseChatRepository implements ChatRepository {
     required String className,
   }) async {
     try {
-      final snapshot = await _chatsRef
-          .where('participantUids', arrayContains: parentUid)
-          .get()
-          .timeout(_requestTimeout);
+      final sortedUids = [teacherUid, parentUid]..sort();
+      final chatId = 'chat_${sortedUids.join("_")}';
+      final docRef = _chatsRef.doc(chatId);
 
-      for (final doc in snapshot.docs) {
-        final data = doc.data();
-        final participants =
-            List<String>.from(data['participantUids'] as List? ?? []);
-        if (participants.contains(teacherUid)) {
-          final existing = ChatItemModel.fromMap(data, doc.id);
-          // Eksik meta alanları varsa tamamla
-          if (existing.teacherName == null || existing.parentName == null) {
-            final enriched = existing.copyWith(
-              teacherUid: teacherUid,
-              teacherName: teacherName,
-              teacherBranch: teacherBranch ?? existing.teacherBranch,
-              parentUid: parentUid,
-              parentName: parentName,
-              studentId: studentId ?? existing.studentId,
-              studentName: studentName,
-              className: className,
-            );
-            await doc.reference
-                .set(enriched.toMap(), SetOptions(merge: true))
-                .timeout(_requestTimeout);
-            return enriched;
-          }
-          return existing;
-        }
-      }
-
-      final docRef = _chatsRef.doc();
+      final docSnap = await docRef.get().timeout(_requestTimeout);
       final now = DateTime.now();
       final hourStr = now.hour.toString().padLeft(2, '0');
       final minStr = now.minute.toString().padLeft(2, '0');
 
+      if (docSnap.exists && docSnap.data() != null) {
+        final data = docSnap.data()!;
+        final existing = ChatItemModel.fromMap(data, docSnap.id);
+        final enriched = existing.copyWith(
+          teacherUid: teacherUid,
+          teacherName: teacherName,
+          teacherBranch: teacherBranch ?? existing.teacherBranch,
+          parentUid: parentUid,
+          parentName: parentName,
+          studentId: studentId ?? existing.studentId,
+          studentName: studentName,
+          className: className,
+        );
+        await docRef
+            .set(enriched.toMap(), SetOptions(merge: true))
+            .timeout(_requestTimeout);
+        return enriched;
+      }
+
       final newChat = ChatItemModel(
-        id: docRef.id,
+        id: chatId,
         studentIndex: 0,
         title: '$parentName ($studentName Velisi)',
         subtitle: '$className Velisi',
@@ -206,6 +197,7 @@ class FirebaseChatRepository implements ChatRepository {
       );
 
       await docRef.set(newChat.toMap()).timeout(_requestTimeout);
+      return newChat;
       return newChat;
     } on FirebaseException {
       rethrow;
