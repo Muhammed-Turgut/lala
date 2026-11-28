@@ -368,48 +368,57 @@ class _ParentMessageViewState extends State<ParentMessageView> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
-      appBar: AppBar(
-        title: const Text(
-          'Mesajlar',
-          style: TextStyle(
-            fontFamily: 'Sora',
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppColors.secondaryColor,
-        elevation: 0,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12.0, top: 10, bottom: 10),
-            child: CustomButton(
-              minimumSize: const Size(0, 32),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              borderRadius: 14,
-              borderColor: Colors.white,
-              borderWidth: 2,
-              backgroundColor: Colors.white,
-              vertical: 4,
-              horizontal: 12,
-              onPressButton: () => _showStartTeacherChatSheet(context),
-              child: const Text(
-                '+ Öğretmene Yaz',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  fontFamily: 'Sora',
-                  color: AppColors.secondaryColor,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'İletişim & Mesajlar',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Sora',
+                        color: Colors.black87,
+                      ),
+                    ),
+                    CustomButton(
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      borderRadius: 16,
+                      borderColor: AppColors.activeBorderColor,
+                      borderWidth: 2,
+                      backgroundColor: AppColors.secondaryColor,
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.activeBorderColor,
+                          offset: Offset(2, 2),
+                          blurRadius: 0,
+                        ),
+                      ],
+                      vertical: 4,
+                      horizontal: 14,
+                      onPressButton: () => _showStartTeacherChatSheet(context),
+                      child: const Text(
+                        '+ Öğretmene Yaz',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'Sora',
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+              const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: CustomTextField(
@@ -503,7 +512,8 @@ class _ParentMessageViewState extends State<ParentMessageView> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildCategoryChip(String label, ChatCategory category) {
