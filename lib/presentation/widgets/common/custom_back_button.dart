@@ -5,33 +5,40 @@ import 'package:lala/core/constants/app_colors.dart';
 
 class CustomBackButton extends StatelessWidget {
   final VoidCallback onTap;
+  final double? width;
+  final double? height;
 
-  const CustomBackButton({required this.onTap, super.key});
+  const CustomBackButton({
+    required this.onTap,
+    this.width,
+    this.height,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        onTap();
-      },
+      onTap: onTap,
       child: Container(
+        width: width,
+        height: height,
         decoration: BoxDecoration(
           color: AppColors.secondaryColor,
-          border: Border.all(width: 3, color: AppColors.activeBorderColor),
+          border: Border.all(width: 2.5, color: AppColors.activeBorderColor),
           borderRadius: BorderRadius.circular(100),
-          boxShadow: [
+          boxShadow: const [
             BoxShadow(
-              color:  AppColors.activeBorderColor,
+              color: AppColors.activeBorderColor,
               blurRadius: 0,
-              offset: const Offset(4, 2),
-            )
-          ]
+              offset: Offset(2, 2),
+            ),
+          ],
         ),
         child: Padding(
-          padding: const EdgeInsets.all(2.0),
+          padding: const EdgeInsets.all(4.0),
           child: SvgPicture.asset(
             AppAssets.arrowBackIcon,
-            colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
+            colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
           ),
         ),
       ),

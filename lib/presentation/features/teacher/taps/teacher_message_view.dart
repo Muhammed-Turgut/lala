@@ -271,11 +271,9 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
 
                                 if (context.mounted) {
                                   if (chat != null) {
-                                    Navigator.push(
-                                      context,
+                                    Navigator.of(context).push(
                                       MaterialPageRoute(
-                                        builder: (context) =>
-                                            ChatDetailView(chatItem: chat),
+                                        builder: (_) => ChatDetailView(chatItem: chat),
                                       ),
                                     );
                                   } else {
@@ -526,10 +524,9 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
                 userUid: currentUid,
               );
         }
-        Navigator.push(
-          context,
+        Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (context) => ChatDetailView(chatItem: chat),
+            builder: (_) => ChatDetailView(chatItem: chat),
           ),
         );
       },

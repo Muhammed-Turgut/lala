@@ -34,6 +34,7 @@ class TeacherClassesView extends StatefulWidget {
 }
 
 class _TeacherClassesViewState extends State<TeacherClassesView> {
+  bool _isAiFabVisible = true;
   @override
   void initState() {
     super.initState();
@@ -380,25 +381,7 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => CreateClassDialog.show(context),
-        backgroundColor: AppColors.secondaryColor,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.activeBorderColor, width: 2.5),
-        ),
-        icon: const Icon(Icons.add_rounded, color: Colors.white, size: 22),
-        label: const Text(
-          'Yeni Sınıf',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            fontFamily: 'Sora',
-            color: Colors.white,
-          ),
-        ),
-      ),
+      floatingActionButton: _buildAiFloatingActionButton(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -1347,6 +1330,73 @@ class _TeacherClassesViewState extends State<TeacherClassesView> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget? _buildAiFloatingActionButton() {
+    if (!_isAiFabVisible) return null;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        GestureDetector(
+          onTap: () {
+            context.push('/teacher_ai_chat');
+          },
+          child: Container(
+            width: 78,
+            height: 78,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Image.asset(
+                AppAssets.floatActionButton,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.secondaryColor,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: const Icon(
+                    Icons.smart_toy_rounded,
+                    color: Colors.white,
+                    size: 38,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -6,
+          right: -6,
+          child: GestureDetector(
+            onTap: () {
+              setState(() {
+                _isAiFabVisible = false;
+              });
+              // 12 saniye sonra otomatik olarak tekrar belirmesi için zamanlayıcı
+              Future.delayed(const Duration(seconds: 12), () {
+                if (mounted) {
+                  setState(() {
+                    _isAiFabVisible = true;
+                  });
+                }
+              });
+            },
+            child: const Padding(
+              padding: EdgeInsets.all(4.0),
+              child: Icon(
+                Icons.close_rounded,
+                color: Colors.black87,
+                size: 22,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

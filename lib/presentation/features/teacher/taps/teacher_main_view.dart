@@ -165,65 +165,94 @@ class _TeacherMainViewState extends State<TeacherMainView> {
   Widget _buildHeaderMainBar() {
     final profileVm = context.watch<TeacherProfileViewModel>();
     final user = FirebaseAuth.instance.currentUser;
+    final teacher = profileVm.state.teacher;
     final name = profileVm.state.displayName.isNotEmpty
         ? profileVm.state.displayName
         : (user?.displayName ?? user?.email?.split('@').first ?? 'Öğretmenim');
 
+    final photoUrl = (teacher?.photoUrl != null && teacher!.photoUrl!.trim().isNotEmpty)
+        ? teacher.photoUrl!.trim()
+        : user?.photoURL;
+    final hasPhoto = photoUrl != null && photoUrl.trim().isNotEmpty;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Image.asset(AppAssets.teacherModeImage, width: 42),
-            const SizedBox(width: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.inactiveBorder,
-                borderRadius: const BorderRadius.all(Radius.circular(8)),
-                border: Border.all(color: Colors.white, width: 3),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.white,
-                    offset: Offset(2, 1),
-                    blurRadius: 0,
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Image.asset(AppAssets.teacherModeImage, width: 42),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => context.push('/teacher_edit_profile'),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.inactiveBorder,
+                    borderRadius: const BorderRadius.all(Radius.circular(8)),
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.white,
+                        offset: Offset(2, 1),
+                        blurRadius: 0,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(6.0),
-                child: SvgPicture.asset(AppAssets.defaultUserIcon, width: 22),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Selamlar, Öğretmenim',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w400,
-                    height: 1,
-                    fontFamily: 'Sora',
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Sora',
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: hasPhoto
+                        ? Image.network(
+                            photoUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Padding(
+                              padding: const EdgeInsets.all(6.0),
+                              child: SvgPicture.asset(AppAssets.defaultUserIcon),
+                            ),
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.all(6.0),
+                            child: SvgPicture.asset(AppAssets.defaultUserIcon),
+                          ),
                   ),
                 ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Selamlar, Öğretmenim',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w400,
+                        height: 1,
+                        fontFamily: 'Sora',
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Sora',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         CustomNotificationIcon(
           onTap: () {

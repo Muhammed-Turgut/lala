@@ -46,24 +46,14 @@ class _TeacherScheduleSectionWidgetState
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Row(
-              children: [
-                Icon(
-                  Icons.calendar_today_rounded,
-                  size: 20,
-                  color: AppColors.secondaryColor,
-                ),
-                SizedBox(width: 8),
-                Text(
-                  'Ders Çizelgem',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: 'Sora',
-                    color: Colors.black87,
-                  ),
-                ),
-              ],
+            const Text(
+              'Ders Çizelgem',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                fontFamily: 'Sora',
+                color: Colors.black87,
+              ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

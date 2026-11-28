@@ -566,10 +566,9 @@ class _ParentMessageViewState extends State<ParentMessageView> {
                 userUid: currentUid,
               );
         }
-        Navigator.push(
-          context,
+        Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (context) => ChatDetailView(chatItem: chat),
+            builder: (_) => ChatDetailView(chatItem: chat),
           ),
         );
       },

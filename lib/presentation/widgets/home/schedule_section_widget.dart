@@ -89,28 +89,14 @@ class _ScheduleSectionWidgetState extends State<ScheduleSectionWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            SvgPicture.asset(
-              AppAssets.classIcon,
-              width: 20,
-              height: 20,
-              colorFilter: const ColorFilter.mode(
-                AppColors.secondaryColor,
-                BlendMode.srcIn,
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Text(
-              'Ders Programı',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                fontFamily: 'Sora',
-                color: Colors.black87,
-              ),
-            ),
-          ],
+        const Text(
+          'Ders Programı',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            fontFamily: 'Sora',
+            color: Colors.black87,
+          ),
         ),
         const SizedBox(height: 12),
         if (profileState.isChildrenLoading && profileState.children.isEmpty)

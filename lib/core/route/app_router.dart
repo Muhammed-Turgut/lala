@@ -6,6 +6,7 @@ import 'package:lala/presentation/features/parent/parent_home_view.dart';
 import 'package:lala/presentation/features/parent/views/curriculum_roadmap_view.dart';
 import 'package:lala/presentation/features/parent/views/parent_edit_profile_view.dart';
 import 'package:lala/presentation/features/teacher/teacher_home_view.dart';
+import 'package:lala/presentation/features/teacher/views/teacher_ai_chat_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_create_announcement_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_create_homework_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_curriculum_roadmap_view.dart';
@@ -127,6 +128,11 @@ class AppRouter {
         path: '/teacher_edit_profile_view',
         name: 'teacher_edit_profile_view',
         builder: (context, state) => const TeacherEditProfileView(),
+      ),
+      GoRoute(
+        path: '/teacher_ai_chat',
+        name: 'teacher_ai_chat',
+        builder: (context, state) => const TeacherAiChatView(),
       ),
       GoRoute(
         path: '/parent_edit_profile',

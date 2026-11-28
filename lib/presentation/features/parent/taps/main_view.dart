@@ -298,7 +298,11 @@ class _ParentMainViewState extends State<ParentMainView> {
   }
 
   Widget _buildHeaderMainBar(ParentProfileState profileState) {
-    final photoUrl = profileState.parent?.photoUrl;
+    final user = FirebaseAuth.instance.currentUser;
+    final parent = profileState.parent;
+    final photoUrl = (parent?.photoUrl != null && parent!.photoUrl!.trim().isNotEmpty)
+        ? parent.photoUrl!.trim()
+        : user?.photoURL;
     final hasPhoto = photoUrl != null && photoUrl.trim().isNotEmpty;
 
     return Row(
@@ -309,36 +313,39 @@ class _ParentMainViewState extends State<ParentMainView> {
             children: [
               Image.asset(AppAssets.parentModeImage, width: 42),
               const SizedBox(width: 8),
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.inactiveBorder,
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
-                  border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.white,
-                      offset: Offset(2, 1),
-                      blurRadius: 0,
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
-                  child: hasPhoto
-                      ? Image.network(
-                          photoUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Padding(
+              GestureDetector(
+                onTap: () => context.push('/parent_edit_profile'),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.inactiveBorder,
+                    borderRadius: const BorderRadius.all(Radius.circular(8)),
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.white,
+                        offset: Offset(2, 1),
+                        blurRadius: 0,
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: hasPhoto
+                        ? Image.network(
+                            photoUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Padding(
+                              padding: const EdgeInsets.all(6.0),
+                              child: SvgPicture.asset(AppAssets.defaultUserIcon),
+                            ),
+                          )
+                        : Padding(
                             padding: const EdgeInsets.all(6.0),
                             child: SvgPicture.asset(AppAssets.defaultUserIcon),
                           ),
-                        )
-                      : Padding(
-                          padding: const EdgeInsets.all(6.0),
-                          child: SvgPicture.asset(AppAssets.defaultUserIcon),
-                        ),
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
