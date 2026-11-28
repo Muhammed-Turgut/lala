@@ -524,14 +524,14 @@ class _ParentMessageViewState extends State<ParentMessageView> {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isSelected
-                ? AppColors.activeBorderColor
+                ? AppColors.purpleBorderColor
                 : AppColors.borderColor,
             width: isSelected ? 3 : 2,
           ),
           boxShadow: [
             BoxShadow(
               color: isSelected
-                  ? AppColors.activeBorderColor
+                  ? AppColors.purpleBorderColor
                   : AppColors.borderColor,
               offset: const Offset(2, 2),
               blurRadius: 0,
@@ -544,7 +544,7 @@ class _ParentMessageViewState extends State<ParentMessageView> {
             fontSize: 12,
             fontWeight: FontWeight.w800,
             fontFamily: 'Sora',
-            color: isSelected ? AppColors.secondaryColor : Colors.black87,
+            color: isSelected ? AppColors.purpleBorderColor : Colors.black87,
             height: 1.0,
           ),
         ),
@@ -597,39 +597,7 @@ class _ParentMessageViewState extends State<ParentMessageView> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Stack(
-              children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: chat.category == ChatCategory.groups
-                      ? AppColors.purpleColor
-                      : AppColors.secondaryColor,
-                  child: Text(
-                    initials,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Sora',
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                if (chat.isOnline)
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: AppColors.approveColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            _ChatAvatarWidget(chat: chat, currentUid: currentUid),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -723,6 +691,149 @@ class _ParentMessageViewState extends State<ParentMessageView> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ChatAvatarWidget extends StatefulWidget {
+  const _ChatAvatarWidget({
+    required this.chat,
+    required this.currentUid,
+  });
+
+  final ChatItemModel chat;
+  final String? currentUid;
+
+  @override
+  State<_ChatAvatarWidget> createState() => _ChatAvatarWidgetState();
+}
+
+class _ChatAvatarWidgetState extends State<_ChatAvatarWidget> {
+  String? _photoUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolvePhoto();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ChatAvatarWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.chat.id != widget.chat.id) {
+      _resolvePhoto();
+    }
+  }
+
+  Future<void> _resolvePhoto() async {
+    if (widget.chat.category == ChatCategory.groups) return;
+    try {
+      final profileService = context.read<ProfileService>();
+      final teacherUid = widget.chat.teacherUid;
+      final parentUid = widget.chat.parentUid;
+      final currentUid = widget.currentUid;
+
+      String? url;
+      if (teacherUid != null && teacherUid.isNotEmpty && teacherUid != currentUid) {
+        final teacher = await profileService.getTeacherProfile(teacherUid);
+        url = teacher?.photoUrl;
+      } else if (parentUid != null && parentUid.isNotEmpty && parentUid != currentUid) {
+        final parent = await profileService.getParentProfile(parentUid);
+        url = parent?.photoUrl;
+      } else {
+        final otherUid = widget.chat.participantUids.firstWhere(
+          (uid) => uid != currentUid,
+          orElse: () => '',
+        );
+        if (otherUid.isNotEmpty) {
+          final teacher = await profileService.getTeacherProfile(otherUid);
+          url = teacher?.photoUrl;
+          if (url == null || url.isEmpty) {
+            final parent = await profileService.getParentProfile(otherUid);
+            url = parent?.photoUrl;
+          }
+        }
+      }
+
+      if (mounted && url != null && url.trim().isNotEmpty) {
+        setState(() {
+          _photoUrl = url!.trim();
+        });
+      }
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isGroup = widget.chat.category == ChatCategory.groups;
+    final initials = widget.chat.avatarInitialsFor(widget.currentUid);
+    final hasPhoto = _photoUrl != null && _photoUrl!.isNotEmpty;
+
+    return Stack(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: isGroup ? AppColors.purpleColor : AppColors.inactiveBorder,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isGroup
+                  ? AppColors.purpleBorderColor
+                  : AppColors.borderColor,
+              width: 2,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: isGroup
+                ? Center(
+                    child: Text(
+                      initials,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Sora',
+                        color: Colors.white,
+                      ),
+                    ),
+                  )
+                : (hasPhoto
+                    ? Image.network(
+                        _photoUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Padding(
+                          padding: const EdgeInsets.all(6.0),
+                          child: SvgPicture.asset(
+                            AppAssets.defaultUserIcon,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.all(6.0),
+                        child: SvgPicture.asset(
+                          AppAssets.defaultUserIcon,
+                          fit: BoxFit.contain,
+                        ),
+                      )),
+          ),
+        ),
+        if (widget.chat.isOnline)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: AppColors.approveColor,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
