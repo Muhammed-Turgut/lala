@@ -17,6 +17,7 @@ import 'package:lala/data/repositories/parent_auth_repository.dart';
 import 'package:lala/data/repositories/profile_repository.dart';
 import 'package:lala/data/repositories/schedule_repository.dart';
 import 'package:lala/data/repositories/teacher_auth_repository.dart';
+import 'package:lala/data/repositories/teacher_memory_graph_repository.dart';
 import 'package:lala/data/services/assignment_service.dart';
 import 'package:lala/data/services/attendance_service.dart';
 import 'package:lala/data/services/chat_service.dart';
@@ -28,6 +29,7 @@ import 'package:lala/data/services/parent_auth_service.dart';
 import 'package:lala/data/services/profile_service.dart';
 import 'package:lala/data/services/schedule_service.dart';
 import 'package:lala/data/services/teacher_auth_service.dart';
+import 'package:lala/data/services/deep_seek_ai_service.dart';
 import 'package:lala/firebase_options.dart';
 import 'package:lala/presentation/view_models/attendance_view_model.dart';
 import 'package:lala/presentation/view_models/chat_view_model.dart';
@@ -39,6 +41,7 @@ import 'package:lala/presentation/view_models/parnet_auth_view_model.dart';
 import 'package:lala/presentation/view_models/schedule_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_auth_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
+import 'package:lala/presentation/view_models/teacher_ai_chat_view_model.dart';
 import 'package:provider/provider.dart';
 
 @pragma('vm:entry-point')
@@ -155,6 +158,24 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider<TeacherProfileViewModel>(
           create: (context) =>
               TeacherProfileViewModel(context.read<ProfileService>()),
+        ),
+
+        // DeepSeek AI & Teacher Memory Graph
+        Provider<TeacherMemoryGraphRepository>(
+          create: (_) => FirebaseTeacherMemoryGraphRepository(
+            firestore: FirebaseFirestore.instance,
+          ),
+        ),
+        Provider<DeepSeekAiService>(
+          create: (context) => DeepSeekAiService(
+            graphRepository: context.read<TeacherMemoryGraphRepository>(),
+          ),
+        ),
+        ChangeNotifierProvider<TeacherAiChatViewModel>(
+          create: (context) => TeacherAiChatViewModel(
+            deepSeekService: context.read<DeepSeekAiService>(),
+            graphRepository: context.read<TeacherMemoryGraphRepository>(),
+          ),
         ),
 
         // Schedule

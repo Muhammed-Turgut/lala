@@ -1,25 +1,19 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
+import 'package:lala/core/models/ai_chat_message_model.dart';
+import 'package:lala/core/models/teacher_model.dart';
+import 'package:lala/presentation/view_models/teacher_ai_chat_view_model.dart';
+import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/custom_back_button.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
 import 'package:lala/presentation/widgets/common/custom_text_filed.dart';
+import 'package:provider/provider.dart';
 
-class AiChatMessage {
-  AiChatMessage({
-    required this.id,
-    required this.text,
-    required this.isUser,
-    required this.timestamp,
-  });
-
-  final String id;
-  final String text;
-  final bool isUser;
-  final DateTime timestamp;
-}
+export 'package:lala/core/models/ai_chat_message_model.dart';
 
 class TeacherAiChatView extends StatefulWidget {
   const TeacherAiChatView({super.key});
@@ -31,24 +25,47 @@ class TeacherAiChatView extends StatefulWidget {
 class _TeacherAiChatViewState extends State<TeacherAiChatView> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  bool _isTyping = false;
+  int _lastMessageCount = 0;
+  bool _didInitialScroll = false;
 
-  final List<AiChatMessage> _messages = [
-    AiChatMessage(
-      id: '1',
-      text:
-          'Merhaba Canan Öğretmenim! 🤖\n\nBen Lala Yapay Zekâ Asistanınız. Sınıf ödevlerinin otomatik değerlendirmeleri, öğrencilerin kazanım eksikleri veya sonraki ders için soru tavsiyeleri hakkında sorularınızı yanıtlamaya hazırım.',
-      isUser: false,
-      timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final teacher = _resolveTeacher();
+      context.read<TeacherAiChatViewModel>().initialize(teacher);
+    });
+  }
 
-  final List<String> _suggestedPrompts = [
-    '📊 4-A ödev teslim analizi',
-    '🎯 Zeynep Yılmaz eksik kazanımları',
-    '📝 Matematik ödev soru önerisi üret',
-    '📸 Fotoğraflı ödev değerlendirmeleri',
-  ];
+  TeacherModel _resolveTeacher() {
+    final user = FirebaseAuth.instance.currentUser;
+    final profileState = context.read<TeacherProfileViewModel>().state;
+    final teacher = profileState.teacher;
+
+    final userUid = user?.uid.trim() ?? '';
+    final teacherUid = teacher?.uid.trim() ?? '';
+    final effectiveUid = userUid.isNotEmpty
+        ? userUid
+        : (teacherUid.isNotEmpty ? teacherUid : 'guest_teacher');
+
+    final firstName = (teacher?.firstName.trim().isNotEmpty == true)
+        ? teacher!.firstName.trim()
+        : (user?.displayName?.split(' ').first ?? 'Değerli');
+    final lastName = (teacher?.lastName.trim().isNotEmpty == true)
+        ? teacher!.lastName.trim()
+        : (user?.displayName?.split(' ').skip(1).join(' ') ?? 'Öğretmen');
+
+    return TeacherModel(
+      uid: effectiveUid,
+      firstName: firstName,
+      lastName: lastName,
+      email: user?.email ?? teacher?.email ?? 'ogretmen@okul.k12.tr',
+      createdAt: teacher?.createdAt ?? DateTime.now(),
+      title: teacher?.subject ?? teacher?.title ?? 'Sınıf Öğretmeni',
+      schoolName: teacher?.schoolName,
+    );
+  }
 
   @override
   void dispose() {
@@ -57,12 +74,16 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
     super.dispose();
   }
 
-  void _scrollToBottom() {
+  void _scrollToBottom({bool jump = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final maxExtent = _scrollController.position.maxScrollExtent;
+      if (jump) {
+        _scrollController.jumpTo(maxExtent);
+      } else {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
+          maxExtent,
+          duration: const Duration(milliseconds: 280),
           curve: Curves.easeOut,
         );
       }
@@ -73,67 +94,106 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
     final text = (customText ?? _messageController.text).trim();
     if (text.isEmpty) return;
 
-    final userMsg = AiChatMessage(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      text: text,
-      isUser: true,
-      timestamp: DateTime.now(),
-    );
+    final teacher = _resolveTeacher();
+    if (customText == null) {
+      _messageController.clear();
+    }
 
-    setState(() {
-      _messages.add(userMsg);
-      if (customText == null) {
-        _messageController.clear();
-      }
-      _isTyping = true;
-    });
+    context.read<TeacherAiChatViewModel>().sendMessage(
+          teacher: teacher,
+          userText: text,
+        );
 
     _scrollToBottom();
-
-    // Mock AI Response simulation
-    Future.delayed(const Duration(milliseconds: 800), () {
-      if (!mounted) return;
-      final aiResponse = _generateMockAiResponse(text);
-      setState(() {
-        _isTyping = false;
-        _messages.add(
-          AiChatMessage(
-            id: (DateTime.now().millisecondsSinceEpoch + 1).toString(),
-            text: aiResponse,
-            isUser: false,
-            timestamp: DateTime.now(),
-          ),
-        );
-      });
-      _scrollToBottom();
-    });
   }
 
-  String _generateMockAiResponse(String query) {
-    final q = query.toLowerCase();
-    if (q.contains('analiz') || q.contains('ödev') || q.contains('teslim')) {
-      return '📊 **4-A Sınıfı Ödev Analizi Özeti:**\n\n- Toplam 24 öğrenciden 21\'i ödevi başarıyla tamamladı.\n- 3 öğrenci teslim etmedi.\n- Yapay zekâ taramasına göre 4. soru (Kesirlerde Payda Eşitleme) sınıf genelinde en çok hata yapılan soru oldu.\n\nBir sonraki derste bu konuyu kısa bir pekiştirme etkinliğiyle tekrar etmenizi öneririm!';
+  String _formatDateDivider(DateTime dt) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final msgDate = DateTime(dt.year, dt.month, dt.day);
+
+    if (msgDate == today) {
+      return 'Bugün';
+    } else if (msgDate == yesterday) {
+      return 'Dün';
     }
-    if (q.contains('zeynep') || q.contains('kazanım')) {
-      return '🎯 **Zeynep Yılmaz - Kazanım Durumu:**\n\n- Kesirlerle İşlemler: %65 (Destek Gerekiyor)\n- Doğal Sayılarda Çarpma: %90 (Çok İyi)\n\nZeynep için evde yapabileceği 3 farklı pratik soru varyasyonu hazırlamamı ister misiniz?';
+
+    const months = [
+      'Ocak',
+      'Şubat',
+      'Mart',
+      'Nisan',
+      'Mayıs',
+      'Haziran',
+      'Temmuz',
+      'Ağustos',
+      'Eylül',
+      'Ekim',
+      'Kasım',
+      'Aralık',
+    ];
+
+    final dayStr = dt.day.toString();
+    final monthStr = months[dt.month - 1];
+
+    if (dt.year == now.year) {
+      return '$dayStr $monthStr';
+    } else {
+      return '$dayStr $monthStr ${dt.year}';
     }
-    if (q.contains('fotoğraf') || q.contains('değerlendirme')) {
-      return '📸 **Yapay Zekâ Fotoğraf Taraması:**\n\nÖğrenciler ödev fotoğraflarını yüklediğinde sistem optik & el yazısı karakter tanıma (OCR) ile çözümleri inceler, doğruluğu puanlar ve hatalı adımları karatahta panonuzda özetler.';
-    }
-    return 'Öğretmenim, sorunuz not alındı! Yapay zekâ model entegrasyonu tamamlandığında sınıflarınıza ait canlı veri ambarı ile bu sorunuza anlık derin analiz yanıtı sunulacaktır. 🚀';
+  }
+
+  Widget _buildDateDivider(String dateText) {
+    return Center(
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.inactiveBorder,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.borderColor, width: 1.5),
+        ),
+        child: Text(
+          dateText,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            fontFamily: 'Sora',
+            color: Colors.black87,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final aiState = context.watch<TeacherAiChatViewModel>().state;
+    final messages = aiState.messages;
+    final isTyping = aiState.isTyping;
+
+    if (messages.isNotEmpty) {
+      if (!_didInitialScroll) {
+        _didInitialScroll = true;
+        _lastMessageCount = messages.length;
+        _scrollToBottom(jump: true);
+      } else if (messages.length != _lastMessageCount) {
+        _lastMessageCount = messages.length;
+        _scrollToBottom();
+      }
+    }
+
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(64),
+        preferredSize: const Size.fromHeight(68),
         child: Container(
           decoration: const BoxDecoration(
-            color: AppColors.secondaryColor,
-            border: Border(
-              bottom: BorderSide(color: AppColors.activeBorderColor, width: 3),
+            color: Colors.white,
+            borderRadius: BorderRadius.only(
+              bottomLeft: Radius.circular(32),
+              bottomRight: Radius.circular(32),
             ),
           ),
           child: SafeArea(
@@ -142,6 +202,8 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
               child: Row(
                 children: [
                   CustomBackButton(
+                    width: 34,
+                    height: 34,
                     onTap: () {
                       if (context.canPop()) {
                         context.pop();
@@ -150,29 +212,12 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
                       }
                     },
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.activeBorderColor,
-                        width: 2,
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6.0),
-                      child: Image.asset(
-                        AppAssets.floatActionButton,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Icon(
-                          Icons.smart_toy_rounded,
-                          color: AppColors.secondaryColor,
-                        ),
-                      ),
-                    ),
+                  const SizedBox(width: 10),
+                  Image.asset(
+                    AppAssets.appLogo,
+                    width: 42,
+                    height: 42,
+                    fit: BoxFit.contain,
                   ),
                   const SizedBox(width: 10),
                   const Expanded(
@@ -186,15 +231,17 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             fontFamily: 'Sora',
-                            color: Colors.white,
+                            color: Colors.black87,
                           ),
                         ),
+                        SizedBox(height: 1),
                         Text(
-                          'Ödev & Müfredat Danışmanı',
+                          'DeepSeek · Öğretmen Hafıza Sistemi',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
                             fontFamily: 'Sora',
-                            color: Colors.white70,
+                            color: AppColors.purpleColor,
                           ),
                         ),
                       ],
@@ -209,30 +256,53 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 115),
-              itemCount: _messages.length + (_isTyping ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == _messages.length) {
-                  return _buildTypingIndicator();
-                }
-                final message = _messages[index];
-                return _buildMessageBubble(message);
-              },
-            ),
+            child: aiState.isLoading && messages.isEmpty
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.purpleColor,
+                    ),
+                  )
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 85),
+                    itemCount: messages.length + (isTyping ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == messages.length) {
+                        return _buildTypingIndicator();
+                      }
+
+                      final message = messages[index];
+                      final currentDateLabel =
+                          _formatDateDivider(message.timestamp);
+                      final bool showDivider;
+                      if (index == 0) {
+                        showDivider = true;
+                      } else {
+                        final prevDateLabel = _formatDateDivider(
+                          messages[index - 1].timestamp,
+                        );
+                        showDivider = currentDateLabel != prevDateLabel;
+                      }
+
+                      if (showDivider) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildDateDivider(currentDateLabel),
+                            _buildMessageBubble(message),
+                          ],
+                        );
+                      }
+
+                      return _buildMessageBubble(message);
+                    },
+                  ),
           ),
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_messages.length <= 2) _buildSuggestedPrompts(),
-                _buildInputArea(),
-              ],
-            ),
+            child: _buildInputArea(),
           ),
         ],
       ),
@@ -251,56 +321,35 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
             isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!isUser) ...[
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: AppColors.secondaryColor.withAlpha(30),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: AppColors.activeBorderColor,
-                  width: 1.5,
-                ),
-              ),
-              child: const Center(
-                child: Icon(
-                  Icons.smart_toy_rounded,
-                  size: 18,
-                  color: AppColors.secondaryColor,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
           Flexible(
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isUser ? AppColors.secondaryColor : Colors.white,
+                color: isUser ? AppColors.purpleColor : Colors.white,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
                   bottomLeft: Radius.circular(isUser ? 18 : 4),
                   bottomRight: Radius.circular(isUser ? 4 : 18),
                 ),
-                border: Border.all(
-                  color: isUser
-                      ? AppColors.activeBorderColor
-                      : AppColors.borderColor,
-                  width: 2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: isUser
-                        ? AppColors.activeBorderColor.withAlpha(50)
-                        : Colors.black.withAlpha(15),
-                    offset: const Offset(2, 2),
-                    blurRadius: 0,
-                  ),
-                ],
+                border: isUser
+                    ? Border.all(
+                        color: AppColors.purpleBorderColor,
+                        width: 2,
+                      )
+                    : null,
+                boxShadow: isUser
+                    ? const [
+                        BoxShadow(
+                          color: AppColors.purpleBorderColor,
+                          offset: Offset(2, 2),
+                          blurRadius: 0,
+                        ),
+                      ]
+                    : null,
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -315,40 +364,24 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.bottomRight,
-                    child: Text(
-                      timeStr,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontFamily: 'Sora',
-                        color: isUser ? Colors.white70 : Colors.grey[600],
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        timeStr,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontFamily: 'Sora',
+                          color: isUser ? Colors.white70 : Colors.black54,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
-          if (isUser) ...[
-            const SizedBox(width: 8),
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: AppColors.inactiveBorder,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white, width: 2),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(4.0),
-                  child: SvgPicture.asset(AppAssets.defaultUserIcon),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -374,12 +407,12 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
                   height: 14,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppColors.secondaryColor,
+                    color: AppColors.purpleColor,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Yapay zekâ yanıt yazıyor...',
+                  'DeepSeek yanıt hazırlıyor...',
                   style: TextStyle(
                     fontSize: 12,
                     fontFamily: 'Sora',
@@ -395,39 +428,6 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
     );
   }
 
-  Widget _buildSuggestedPrompts() {
-    return Container(
-      height: 44,
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: _suggestedPrompts.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final prompt = _suggestedPrompts[index];
-          return ActionChip(
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: AppColors.secondaryColor, width: 1.5),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            label: Text(
-              prompt,
-              style: const TextStyle(
-                fontSize: 12,
-                fontFamily: 'Sora',
-                fontWeight: FontWeight.w700,
-                color: AppColors.secondaryColor,
-              ),
-            ),
-            onPressed: () => _sendMessage(prompt),
-          );
-        },
-      ),
-    );
-  }
-
   Widget _buildInputArea() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -438,7 +438,9 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
             Expanded(
               child: CustomTextField(
                 controller: _messageController,
-                hintText: 'Yapay zekaya ödev / ders hakkında sorun...',
+                hintText: 'DeepSeek AI asistanına sorun...',
+                borderColor: AppColors.purpleBorderColor,
+                activeBorderColor: AppColors.purpleBorderColor,
                 onSubmitted: (_) => _sendMessage(),
               ),
             ),
@@ -447,15 +449,26 @@ class _TeacherAiChatViewState extends State<TeacherAiChatView> {
               width: 48,
               height: 48,
               borderRadius: 14,
-              backgroundColor: AppColors.secondaryColor,
-              borderColor: AppColors.activeBorderColor,
+              backgroundColor: AppColors.purpleColor,
+              borderColor: AppColors.purpleBorderColor,
               borderWidth: 2,
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.purpleBorderColor,
+                  offset: Offset(2, 2),
+                  blurRadius: 0,
+                ),
+              ],
               padding: EdgeInsets.zero,
               onPressButton: () => _sendMessage(),
-              child: const Icon(
-                Icons.send_rounded,
-                color: Colors.white,
-                size: 20,
+              child: SvgPicture.asset(
+                AppAssets.sendIcon,
+                width: 20,
+                height: 20,
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
               ),
             ),
           ],

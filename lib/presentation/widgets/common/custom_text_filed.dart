@@ -127,7 +127,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
                   borderRadius: BorderRadius.circular(_radius),
                   boxShadow: [
                     BoxShadow(
-                      color: hasError ? errorColor : effectiveActiveColor,
+                      color: hasError
+                          ? errorColor
+                          : (_focused
+                              ? effectiveActiveColor
+                              : effectiveBorderColor),
                       offset: const Offset(_shadow, _shadow),
                       blurRadius: 0,
                     ),

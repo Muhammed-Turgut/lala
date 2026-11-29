@@ -5,11 +5,14 @@ import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
 import 'package:lala/core/models/chat_item_model.dart';
 import 'package:lala/core/models/class_model.dart';
+import 'package:lala/core/models/teacher_model.dart';
 import 'package:lala/data/services/class_service.dart';
 import 'package:lala/data/services/profile_service.dart';
 import 'package:lala/presentation/features/parent/taps/chat_detail_view.dart';
+import 'package:lala/presentation/features/teacher/views/teacher_ai_chat_view.dart';
 import 'package:lala/presentation/view_models/chat_view_model.dart';
 import 'package:lala/presentation/view_models/class_view_model.dart';
+import 'package:lala/presentation/view_models/teacher_ai_chat_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
@@ -40,11 +43,28 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
         context.read<ChatViewModel>().listenToUserChats(user.uid);
         context.read<ClassViewModel>().loadTeacherClasses(user.uid);
-        context.read<TeacherProfileViewModel>().listenToProfile(user.uid);
+        final profileVm = context.read<TeacherProfileViewModel>();
+        profileVm.listenToProfile(user.uid);
+        final teacher = profileVm.state.teacher;
+        context.read<TeacherAiChatViewModel>().initialize(
+              TeacherModel(
+                uid: user.uid,
+                firstName: teacher?.firstName ??
+                    (user.displayName?.split(' ').first ?? 'Değerli'),
+                lastName: teacher?.lastName ??
+                    (user.displayName?.split(' ').skip(1).join(' ') ??
+                        'Öğretmen'),
+                email: user.email ?? teacher?.email ?? '',
+                createdAt: teacher?.createdAt ?? DateTime.now(),
+                title: teacher?.subject ?? teacher?.title,
+                schoolName: teacher?.schoolName,
+              ),
+            );
       }
     });
   }
@@ -426,6 +446,7 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _buildAiChatCard(),
                     if (filtered.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 24.0),
@@ -643,6 +664,133 @@ class _TeacherMessageViewState extends State<TeacherMessageView> {
                         ),
                       ],
                     ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatAiTime(DateTime dt) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final msgDate = DateTime(dt.year, dt.month, dt.day);
+
+    if (msgDate == today) {
+      return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    }
+    if (msgDate == yesterday) {
+      return 'Dün';
+    }
+    return '${dt.day.toString().padLeft(2, '0')}.${dt.month.toString().padLeft(2, '0')}';
+  }
+
+  Widget _buildAiChatCard() {
+    final aiState = context.watch<TeacherAiChatViewModel>().state;
+    final lastConvMsg = aiState.latestConversationMessage;
+    final hasPastConversation =
+        lastConvMsg != null && lastConvMsg.id != 'welcome_1';
+
+    final previewText = hasPastConversation
+        ? (lastConvMsg.isUser
+              ? 'Siz: ${lastConvMsg.text.replaceAll('\n', ' ').trim()}'
+              : lastConvMsg.text.replaceAll('\n', ' ').trim())
+        : 'Ödev analizi, kazanım eksikleri ve sorularınız için dokunun.';
+
+    final badgeText = hasPastConversation
+        ? _formatAiTime(lastConvMsg.timestamp)
+        : 'DeepSeek AI';
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const TeacherAiChatView(),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: AppColors.purpleBorderColor,
+            width: 2.5,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.purpleBorderColor,
+              offset: Offset(2, 2),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: AppColors.purpleColor.withAlpha(25),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.purpleBorderColor, width: 2),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.all(4.0),
+                  child: Image.asset(
+                    AppAssets.appLogo,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Lala AI Asistanı 🤖',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'Sora',
+                          color: Colors.black87,
+                        ),
+                      ),
+                      Text(
+                        badgeText,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'Sora',
+                          color: AppColors.purpleBorderColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    previewText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Sora',
+                      color: Colors.black54,
+                    ),
                   ),
                 ],
               ),

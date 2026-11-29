@@ -2,9 +2,11 @@ import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/models/class_feed_model.dart';
 import 'package:lala/core/models/class_homework_model.dart';
+import 'package:lala/core/models/student_model.dart';
 import 'package:lala/presentation/features/parent/parent_home_view.dart';
 import 'package:lala/presentation/features/parent/views/curriculum_roadmap_view.dart';
 import 'package:lala/presentation/features/parent/views/parent_edit_profile_view.dart';
+import 'package:lala/presentation/features/parent/views/student_detail_edit_view.dart';
 import 'package:lala/presentation/features/teacher/teacher_home_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_ai_chat_view.dart';
 import 'package:lala/presentation/features/teacher/views/teacher_create_announcement_view.dart';
@@ -143,6 +145,13 @@ class AppRouter {
         path: '/parent_edit_profile_view',
         name: 'parent_edit_profile_view',
         builder: (context, state) => const ParentEditProfileView(),
+      ),
+      GoRoute(
+        path: '/student_detail_edit',
+        name: 'student_detail_edit',
+        builder: (context, state) => StudentDetailEditView(
+          student: state.extra as StudentModel,
+        ),
       ),
       GoRoute(
         path: '/curriculum_roadmap',

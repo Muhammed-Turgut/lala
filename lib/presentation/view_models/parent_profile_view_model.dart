@@ -284,6 +284,18 @@ class ParentProfileViewModel extends BaseViewModel<ParentProfileState> {
     return result ?? false;
   }
 
+  Future<bool> updateStudentDetails(StudentModel updatedStudent) async {
+    final result = await executeWithErrorHandling<bool>(() async {
+      await _profileService.saveStudent(updatedStudent);
+      final updatedList = state.children.map((s) {
+        return s.uid == updatedStudent.uid ? updatedStudent : s;
+      }).toList();
+      state = state.copyWith(children: updatedList);
+      return true;
+    });
+    return result ?? false;
+  }
+
   Future<bool> updatePreferences(ParentPreferenceModel updatedPreferences) async {
     final uid = _activeUid ?? state.parent?.uid;
     if (uid == null || uid.isEmpty) return false;

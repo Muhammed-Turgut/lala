@@ -16,6 +16,7 @@ import 'package:lala/presentation/view_models/curriculum_view_model.dart';
 import 'package:lala/presentation/view_models/notification_view_model.dart';
 import 'package:lala/presentation/view_models/parent_profile_view_model.dart';
 import 'package:lala/presentation/view_models/schedule_view_model.dart';
+import 'package:lala/presentation/view_models/teacher_ai_chat_view_model.dart';
 import 'package:lala/presentation/view_models/teacher_profile_view_model.dart';
 import 'package:lala/presentation/widgets/common/common_message_bar.dart';
 import 'package:lala/presentation/widgets/common/custom_button.dart';
@@ -352,6 +353,7 @@ class _TeacherProfileViewState extends State<TeacherProfileView> {
 
   void _resetSessionViewModels(BuildContext context) {
     context.read<TeacherProfileViewModel>().reset();
+    context.read<TeacherAiChatViewModel>().reset();
     context.read<ParentProfileViewModel>().reset();
     context.read<ChatViewModel>().reset();
     context.read<ClassViewModel>().reset();

@@ -513,6 +513,7 @@ class _ChatDetailViewState extends State<ChatDetailView> {
           ],
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment:
               isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [

@@ -114,28 +114,17 @@ class _ParentLearnViewState extends State<ParentLearnView> {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldColor,
-      appBar: AppBar(
-        title: const Text(
-          'Öğrenme',
-          style: TextStyle(
-            fontFamily: 'Sora',
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: AppColors.secondaryColor,
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: _buildHeaderBar(),
-            ),
-            const SizedBox(height: 24),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: _buildHeaderBar(),
+              ),
+              const SizedBox(height: 24),
             if (profileState.isChildrenLoading && profileState.children.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(32.0),
@@ -596,7 +585,8 @@ class _ParentLearnViewState extends State<ParentLearnView> {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildNoStudentCard(BuildContext context) {

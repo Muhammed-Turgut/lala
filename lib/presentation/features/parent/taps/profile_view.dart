@@ -524,7 +524,10 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                 : 'Ö';
 
             return GestureDetector(
-              onTap: () => parentVm.selectStudent(index),
+              onTap: () {
+                parentVm.selectStudent(index);
+                context.push('/student_detail_edit', extra: student);
+              },
               child: Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
@@ -549,32 +552,67 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                 ),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: AppColors.secondaryColor,
-                      child: Text(
-                        initial,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Sora',
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            student.fullName,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              fontFamily: 'Sora',
-                              color: Colors.black87,
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  student.fullName,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    fontFamily: 'Sora',
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () {
+                                  context.push(
+                                    '/student_detail_edit',
+                                    extra: student,
+                                  );
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.purpleColor.withAlpha(20),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppColors.purpleBorderColor,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.edit_note_rounded,
+                                        size: 16,
+                                        color: AppColors.purpleBorderColor,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Düzenle',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          fontFamily: 'Sora',
+                                          color: AppColors.purpleBorderColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           Text(
                             subtitle,
@@ -594,6 +632,32 @@ class _ParentProfileViewState extends State<ParentProfileView> {
                                 fontSize: 11,
                                 fontFamily: 'Sora',
                                 color: AppColors.activeBorderColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                          if (student.allergies != null &&
+                              student.allergies!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'Alerji: ${student.allergies}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontFamily: 'Sora',
+                                color: AppColors.activeBorderColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                          if (student.emergencyPhone != null &&
+                              student.emergencyPhone!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'İkincil İletişim: ${student.emergencyPhone}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontFamily: 'Sora',
+                                color: Colors.black54,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
