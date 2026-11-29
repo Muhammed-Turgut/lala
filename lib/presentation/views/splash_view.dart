@@ -8,7 +8,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lala/core/constants/app_assets.dart';
 import 'package:lala/core/constants/app_colors.dart';
-import 'package:lala/presentation/widgets/splash/usage_access_dialog.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class SplashView extends StatefulWidget {
@@ -18,30 +17,23 @@ class SplashView extends StatefulWidget {
   State<SplashView> createState() => _SplashViewState();
 }
 
-class _SplashViewState extends State<SplashView> with WidgetsBindingObserver {
-  static const _usageAccessChannel = MethodChannel('usage_access');
-
+class _SplashViewState extends State<SplashView> {
   Timer? _transitionTimer;
-  bool _isCheckingPermission = false;
-  bool _isPermissionPromptVisible = false;
-  bool _waitingForSettings = false;
   bool _hasNavigated = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
 
     // Splash açıkken üst (status bar) ve alt (navigation bar) çubuklarını gizle.
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkUsageAccess(showSplashDelay: true, showPromptIfDenied: true);
+      _navigateBySession(delay: const Duration(seconds: 3));
     });
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _transitionTimer?.cancel();
     // Splash'ten çıkınca sistem çubuklarını geri getir.
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -55,72 +47,6 @@ class _SplashViewState extends State<SplashView> with WidgetsBindingObserver {
       ),
     );
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _waitingForSettings) {
-      _waitingForSettings = false;
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      unawaited(_checkUsageAccess());
-    }
-  }
-
-  Future<void> _checkUsageAccess({
-    bool showSplashDelay = false,
-    bool showPromptIfDenied = false,
-  }) async {
-    if (_isCheckingPermission || _hasNavigated) return;
-    _isCheckingPermission = true;
-
-    try {
-      final hasUsageAccess =
-          await _usageAccessChannel.invokeMethod<bool>('hasUsageAccess') ??
-          false;
-
-      if (!mounted || _hasNavigated) return;
-      if (hasUsageAccess) {
-        await _navigateBySession(
-          delay: showSplashDelay ? const Duration(seconds: 3) : Duration.zero,
-        );
-      } else if (showPromptIfDenied) {
-        await _showUsageAccessPrompt();
-      } else {
-        _handlePermissionDenied();
-      }
-    } finally {
-      _isCheckingPermission = false;
-    }
-  }
-
-  Future<void> _showUsageAccessPrompt() async {
-    if (!mounted || _isPermissionPromptVisible) return;
-    _isPermissionPromptVisible = true;
-
-    final openSettings = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => UsageAccessDialog(
-        onLater: () => Navigator.of(dialogContext).pop(false),
-        onOpenSettings: () => Navigator.of(dialogContext).pop(true),
-      ),
-    );
-
-    _isPermissionPromptVisible = false;
-    if (!mounted || openSettings != true) {
-      _handlePermissionDenied();
-      return;
-    }
-
-    _waitingForSettings = true;
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await _usageAccessChannel.invokeMethod<void>('openUsageAccessSettings');
-  }
-
-  void _handlePermissionDenied() {
-    // Keep the splash visible until the app's denial behavior is decided.
-    _waitingForSettings = false;
-    _transitionTimer?.cancel();
   }
 
   Future<void> _requestAppPermissions() async {
